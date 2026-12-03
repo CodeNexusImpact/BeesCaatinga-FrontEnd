@@ -105,12 +105,12 @@ export default function TelaMapa() {
           <TouchableOpacity
             key={c.tipo}
             onPress={() => setVisiveis((v) => ({ ...v, [c.tipo]: !v[c.tipo] }))}
-            style={[styles.chip, { borderColor: COR_TIPO[c.tipo], backgroundColor: visiveis[c.tipo] ? COR_TIPO[c.tipo] : '#fff' }]}
+            style={[styles.chip, { borderColor: COR_TIPO[c.tipo], backgroundColor: visiveis[c.tipo] ? COR_TIPO[c.tipo] : cores.superficie }]}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: visiveis[c.tipo] }}
             accessibilityLabel={`Mostrar ${c.rotulo}`}
           >
-            <Text style={[styles.chipTexto, { color: visiveis[c.tipo] ? '#fff' : COR_TIPO[c.tipo] }]}>
+            <Text style={[styles.chipTexto, { color: visiveis[c.tipo] ? '#FFFFFF' : cores.texto }]}>
               {c.rotulo} ({dados.pontos[c.tipo].length})
             </Text>
           </TouchableOpacity>

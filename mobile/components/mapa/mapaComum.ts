@@ -6,7 +6,7 @@ export const REGIAO_PADRAO: RegiaoDeMapa = { latitude: -7.0247, longitude: -37.2
 export const COR_TIPO: Record<string, string> = {
   apiario: '#2E7D32',
   vistoria: '#1565C0',
-  propriedade: '#F57C00',
+  propriedade: '#B45309',
   produtor: '#C62828',
 };
 

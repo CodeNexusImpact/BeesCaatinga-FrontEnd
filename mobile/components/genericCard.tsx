@@ -62,7 +62,7 @@ export default function GenericCard({
               <Icon
                 name={action.iconName}
                 size={action.size || 20}
-                color={action.color || cores.primaria}
+                color={action.color || cores.secundaria}
               />
             </TouchableOpacity>
           ))}

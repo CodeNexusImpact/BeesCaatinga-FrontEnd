@@ -5,6 +5,8 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Unreleased]
 ### Added
+- **Recuperação de senha em 2 passos** ("Esqueceu a senha?"): e-mail → código de 6 números + nova senha (mesmas regras do cadastro) → volta ao login com o e-mail preenchido; aviso amigável quando `GET /auth/recuperacao-disponivel` retorna `false` ou o envio dá 503.
+- Matriz visual com variantes **390x844 tema escuro** e **390x844 texto muito grande**, e checagem automática de contraste (texto < 3:1).
 - Componentes compartilhados `Tabela` (cartões no celular, zebra, ordenação, paginação, formatação pt-BR, kg+L), `Filtros`, `TelaRelatorio`, `TelaLista` e `TelaAuth`; matriz visual automática (`npm run e2e:visual`, 48 rotas × 4 tamanhos).
 - Tema escuro e tamanho do texto aplicados no app inteiro; fotos (`POST /upload`) em perfil, apiário, colmeia e vistoria; lote com várias colmeias, edição e exclusão; vistoria com localização.
 - **Exportar PDF** dos relatórios de produção, vistorias e rastreabilidade (`POST /relatorios/{tipo}/pdf`): download por link na web e compartilhamento (expo-file-system + expo-sharing) no celular.
@@ -30,6 +32,7 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 - Dados fictícios: dashboard de rastreabilidade (`MASTER_DATA`), tabela de colmeias mock, notificações fixas, anos/meses fixos nos filtros, KPI de "conformidade" aleatório.
 
 ### Fixed
+- Tema escuro: cores fixas trocadas por tokens (`perigo`, `sucesso`, `aviso`, `info`, `superficieAlternativa`, `textoSobreSecundaria`…); fundo das telas segue o tema (antes ficava branco em formulários); ícones e botões secundário/excluir com contraste AA no escuro; ícones de ação e status de insumo e chip "Propriedades" do mapa com contraste adequado no claro.
 - Login/cadastro: faixa do logo cobria o primeiro campo; filtros de vistorias estouravam a largura e não filtravam; "Recuperar senha" simulava sucesso sem API.
 - Vercel: 404 em rotas sem arquivo (SPA) e CSP bloqueando `blob:` no envio de fotos.
 - Relatório de colmeias usava campos inexistentes (`apiarioNome`, `tipoColmeia`, `dataCriacao`).

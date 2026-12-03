@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  numeroTexto: { color: cores.branco, fontWeight: 'bold', fontSize: 16 },
+  numeroTexto: { color: cores.textoSobreSecundaria, fontWeight: 'bold', fontSize: 16 },
   imagem: { width: 56, height: 56 },
   imagemCompacta: { width: 32, height: 32 },
   text: { fontSize: 17, fontWeight: 'bold', textAlign: 'center', color: cores.texto },

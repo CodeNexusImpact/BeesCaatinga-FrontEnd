@@ -50,7 +50,7 @@ const ImagemPicker: React.FC<ImagemPickerProps> = ({
     borderStyle: 'dashed',
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: temaCores.cores.base[5],
+    backgroundColor: temaCores.superficieAlternativa,
     overflow: 'hidden',
   };
 

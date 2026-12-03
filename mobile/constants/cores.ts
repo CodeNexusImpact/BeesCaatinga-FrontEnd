@@ -117,7 +117,9 @@ export const temaCores = {
 
     secundariaHover: cores.secundaria[90],
     secundariaActive: cores.secundaria[80],
-    secundaria: escuro ? '#8D6E63' : identidade.marrom,
+    secundaria: escuro ? '#BCAAA4' : identidade.marrom,
+    /** Texto sobre fundos secundária/perigo (escuro no tema escuro, onde esses fundos ficam claros). */
+    textoSobreSecundaria: escuro ? '#1B1411' : '#FFFFFF',
     superficie: identidade.superficie,
     superficieAlternativa: identidade.superficieAlternativa,
     destaque: identidade.destaque,

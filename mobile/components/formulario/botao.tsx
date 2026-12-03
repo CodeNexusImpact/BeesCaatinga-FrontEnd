@@ -40,7 +40,7 @@ const Botao: React.FC<BotaoProps> = ({
       ? cores.perigo
       : cores.branco;
   const textColor =
-    cor === 'primaria' ? cores.textoSobrePrimaria : cor === 'branca' || outline ? cores.secundaria : cores.branco;
+    cor === 'primaria' ? cores.textoSobrePrimaria : cor === 'branca' || outline ? cores.secundaria : cores.textoSobreSecundaria;
 
   // Estilo base do botão
   const getButtonStyle = () => {

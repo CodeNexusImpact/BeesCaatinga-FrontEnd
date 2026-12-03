@@ -68,9 +68,9 @@ export default function InsumoDetalhe() {
 
   const getStatusColor = (status?: string) => {
     if (!status) return cores.texto;
-    if (status === 'DISPONIVEL') return '#4CAF50';
-    if (status === 'ESTOQUE_BAIXO') return '#F44336';
-    if (status === 'EM_USO') return '#2196F3';
+    if (status === 'DISPONIVEL') return cores.sucesso;
+    if (status === 'ESTOQUE_BAIXO') return cores.perigo;
+    if (status === 'EM_USO') return cores.info;
     return cores.texto;
   };
 

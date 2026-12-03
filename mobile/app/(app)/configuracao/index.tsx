@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   segmento: { minHeight: 48, paddingHorizontal: 16, borderRadius: 24, borderWidth: 2, borderColor: cores.secundaria, justifyContent: 'center', flexGrow: 1, alignItems: 'center' },
   segmentoAtivo: { backgroundColor: cores.secundaria },
   segmentoTexto: { fontSize: 16, fontWeight: '600', color: cores.texto },
-  segmentoTextoAtivo: { color: '#FFFFFF' },
+  segmentoTextoAtivo: { color: cores.textoSobreSecundaria },
   linha: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
   linhaTitulo: { fontSize: 17, fontWeight: 'bold', color: cores.texto },
   linhaDescricao: { fontSize: 14, color: cores.textoSecundario },
