@@ -37,6 +37,7 @@ export default function Layout() {
         <Stack
           screenOptions={{
             header: ({ options }) => <Header title={options.title || 'BeesCaatinga'} />,
+            contentStyle: { backgroundColor: temaCores.fundo },
           }} />
       </View>
       <BannerSincronizacao />

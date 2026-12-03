@@ -1,290 +1,288 @@
 {
   "/login": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
   "/cadastro": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
   "/redefinirSenha": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [
+      "contraste baixo em 1 texto(s): \"󰋼\" 2.8:1"
+    ],
+    "390x844-texto-grande": []
   },
   "/": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
   "/apiario": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [
+      "contraste baixo em 6 texto(s): \"󱃎\" 2.8:1, \"󰦂\" 2.8:1, \"󰄫\" 2.8:1"
+    ],
+    "390x844-texto-grande": []
   },
   "/apiario/listar": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
   "/apiario/cadastrar": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [
+      "contraste baixo em 24 texto(s): \"Dados\" 1.0:1, \"Nome\" 1.0:1, \"Número de registro (SISBI\" 1.0:1"
+    ],
+    "390x844-texto-grande": []
   },
-  "/apiario/editar?id=33": {
-    "360x740": [],
+  "/apiario/editar?id=36": {
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [
+      "contraste baixo em 24 texto(s): \"Dados\" 1.0:1, \"Nome\" 1.0:1, \"Número de registro (SISBI\" 1.0:1"
+    ],
+    "390x844-texto-grande": []
   },
   "/apiario/colmeia/cadastrar": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [
+      "contraste baixo em 1 texto(s): \"󰵝\" 2.1:1"
+    ],
+    "390x844-texto-grande": []
   },
-  "/apiario/colmeia/editar?id=58": {
-    "360x740": [],
+  "/apiario/colmeia/editar?id=63": {
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [
+      "contraste baixo em 1 texto(s): \"󰵝\" 2.1:1"
+    ],
+    "390x844-texto-grande": []
   },
   "/apiario/dashboardApiario": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
   "/apiario/dashboardColmeia": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
   "/apiario/tabelaApiario": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
   "/apiario/tabelaColmeia": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
   "/vistorias": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [
+      "contraste baixo em 3 texto(s): \"󰢨\" 2.8:1, \"󰄫\" 2.8:1, \"󰧮\" 2.8:1"
+    ],
+    "390x844-texto-grande": []
   },
   "/vistorias/cadastrar": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [
+      "contraste baixo em 1 texto(s): \"󰵝\" 2.1:1"
+    ],
+    "390x844-texto-grande": []
   },
   "/vistorias/listar": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
-  "/vistorias/58": {
-    "360x740": [],
+  "/vistorias/63": {
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [
+      "contraste baixo em 2 texto(s): \"󰩺\" 2.2:1, \"Excluir\" 2.2:1"
+    ],
+    "390x844-texto-grande": []
   },
-  "/vistorias/editar?id=58": {
-    "360x740": [],
+  "/vistorias/editar?id=63": {
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [
+      "contraste baixo em 1 texto(s): \"󰵝\" 2.1:1"
+    ],
+    "390x844-texto-grande": []
   },
   "/vistorias/dashboard": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
   "/vistorias/tabela": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
   "/producao": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [
+      "contraste baixo em 3 texto(s): \"󰢨\" 2.8:1, \"󰄫\" 2.8:1, \"󰧮\" 2.8:1"
+    ],
+    "390x844-texto-grande": []
   },
   "/producao/cadastrar": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
   "/producao/listar": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
-  "/producao/editar?id=61": {
-    "360x740": [],
+  "/producao/editar?id=66": {
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
   "/producao/dashboard": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
   "/producao/tabela": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
   "/insumos": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [
+      "contraste baixo em 3 texto(s): \"󰏖\" 2.8:1, \"󰄫\" 2.8:1, \"󰧮\" 2.8:1"
+    ],
+    "390x844-texto-grande": []
   },
   "/insumos/cadastrar": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
   "/insumos/listar": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
-  "/insumos/63": {
-    "360x740": [],
-    "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+  "/insumos/69": {
+    "390x844": [
+      "contraste baixo em 3 texto(s): \"DISPONIVEL\" 2.7:1, \"󰏫\" 1.9:1, \"󰩺\" 1.9:1"
+    ],
+    "390x844-escuro": [],
+    "390x844-texto-grande": [
+      "contraste baixo em 3 texto(s): \"DISPONIVEL\" 2.7:1, \"󰏫\" 1.9:1, \"󰩺\" 1.9:1"
+    ]
   },
-  "/insumos/editar?id=63": {
-    "360x740": [],
+  "/insumos/editar?id=69": {
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
   "/insumos/dashboard": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
   "/insumos/tabela": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
   "/rastreabilidade": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [
+      "contraste baixo em 3 texto(s): \"󰐳\" 2.8:1, \"󰄫\" 2.8:1, \"󰧮\" 2.8:1"
+    ],
+    "390x844-texto-grande": []
   },
   "/rastreabilidade/cadastrar": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
   "/rastreabilidade/listar": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
-  "/rastreabilidade/editar?id=32": {
-    "360x740": [],
+  "/rastreabilidade/editar?id=35": {
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [
+      "contraste baixo em 2 texto(s): \"󰩺\" 2.2:1, \"Excluir lote\" 2.2:1"
+    ],
+    "390x844-texto-grande": []
   },
   "/rastreabilidade/dashboard": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
   "/rastreabilidade/tabela": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
   "/relatorio": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [
+      "contraste baixo em 5 texto(s): \"󰢨\" 2.8:1, \"󰐳\" 2.8:1, \"󰦂\" 2.8:1"
+    ],
+    "390x844-texto-grande": []
   },
   "/mapa": {
-    "360x740": [],
-    "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844": [
+      "contraste baixo em 1 texto(s): \"Propriedades (1)\" 2.7:1"
+    ],
+    "390x844-escuro": [
+      "contraste baixo em 1 texto(s): \"Propriedades (1)\" 2.7:1"
+    ],
+    "390x844-texto-grande": [
+      "contraste baixo em 1 texto(s): \"Propriedades (1)\" 2.7:1"
+    ]
   },
   "/notificacao": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
   "/perfil": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [
+      "contraste baixo em 1 texto(s): \"󰵝\" 2.1:1"
+    ],
+    "390x844-texto-grande": []
   },
   "/configuracao": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [
+      "contraste baixo em 1 texto(s): \"Excluir perfil\" 2.2:1"
+    ],
+    "390x844-texto-grande": []
   },
   "/configuracao/webhooks": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   },
   "/sincronizacao": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [
+      "contraste baixo em 1 texto(s): \"󱃎\" 2.8:1"
+    ],
+    "390x844-texto-grande": []
   },
   "/tutorial": {
-    "360x740": [],
     "390x844": [],
-    "768x1024": [],
-    "1366x768": []
+    "390x844-escuro": [],
+    "390x844-texto-grande": []
   }
 }

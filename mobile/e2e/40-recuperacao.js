@@ -17,8 +17,51 @@ secao('recuperacao', async (page, h, ctx) => {
     const txt = await h.texto();
     registrar('recuperacao', 'indisponível: aviso para falar com o suporte', txt.includes('Recuperação por e-mail ainda não está disponível. Fale com o suporte da Code Nexus Impact.'));
     await h.foto('29-recuperacao-indisponivel');
-    return;
+    const r503 = await api('POST', '/auth/recuperar-senha', null, { email: ctx.email });
+    registrar('recuperacao', 'API sem e-mail configurado: POST /auth/recuperar-senha → 503 com mensagem', r503.status === 503 && !!r503.dados?.mensagem, `${r503.status} ${JSON.stringify(r503.dados).slice(0, 80)}`);
   }
+
+  // Caminho feliz com o servidor simulado (page.route), pois o SMTP da homologação não está configurado.
+  const { API } = require('./lib');
+  const corpos = {};
+  await page.route(`${API}/auth/recuperacao-disponivel`, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"disponivel":true}' }));
+  await page.route(`${API}/auth/recuperar-senha`, (r) => { corpos.recuperar = r.request().postDataJSON(); return r.fulfill({ status: 202, contentType: 'application/json', body: '{"mensagem":"Se o e-mail estiver cadastrado, enviamos um código."}' }); });
+  let tentativas = 0;
+  await page.route(`${API}/auth/redefinir-senha`, (r) => {
+    corpos.redefinir = r.request().postDataJSON();
+    tentativas++;
+    return tentativas === 1
+      ? r.fulfill({ status: 400, contentType: 'application/json', body: '{"status":400,"message":"Código inválido ou expirado."}' })
+      : r.fulfill({ status: 204, body: '' });
+  });
+  await h.ir('/redefinirSenha');
+  await page.waitForTimeout(1500);
+  await h.preencher('E-mail', 'maria-sem-arroba');
+  await h.clicar('Enviar código');
+  registrar('recuperacao-simulada', 'passo 1: e-mail inválido mostra erro no campo', (await h.texto()).includes('Informe um e-mail válido'));
+  await h.preencher('E-mail', ctx.email);
+  await h.clicar('Enviar código');
+  await page.waitForTimeout(1500);
+  registrar('recuperacao-simulada', 'passo 2 após 202; corpo { email }', (await h.texto()).includes('Passo 2 de 2') && corpos.recuperar?.email === ctx.email, JSON.stringify(corpos.recuperar));
+  await h.foto('29-recuperacao-passo2');
+  await h.preencher('000000', '12');
+  await h.preencher('Nova senha', 'fraca');
+  await h.preencher('Confirme a nova senha', 'outra');
+  await h.clicar('Trocar senha');
+  const t2 = await h.texto();
+  registrar('recuperacao-simulada', 'validações: código de 6 números, regra da senha e confirmação', t2.includes('O código tem 6 números') && t2.includes('8 ou mais caracteres') && t2.includes('As senhas não são iguais.'));
+  await h.preencher('000000', '123456');
+  await h.preencher('Nova senha', 'Mel@2026x');
+  await h.preencher('Confirme a nova senha', 'Mel@2026x');
+  await h.clicar('Trocar senha');
+  await page.waitForTimeout(1500);
+  registrar('recuperacao-simulada', '400 "Código inválido ou expirado." exibido no campo', (await h.texto()).includes('Código inválido ou expirado.'));
+  await h.clicar('Trocar senha');
+  await page.waitForTimeout(2000);
+  registrar('recuperacao-simulada', '204 → volta ao login com e-mail preenchido', /\/login/.test(page.url()) && (await page.getByPlaceholder('E-mail').inputValue()) === ctx.email, page.url());
+  registrar('recuperacao-simulada', 'corpo { email, codigo, novaSenha }', corpos.redefinir?.codigo === '123456' && corpos.redefinir?.novaSenha === 'Mel@2026x' && corpos.redefinir?.email === ctx.email);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  if (!disponivel) return;
 
   // Passo 1: e-mail inválido
   await h.preencher('E-mail', 'maria-sem-arroba');
