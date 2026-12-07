@@ -1,6 +1,7 @@
-import React, { createContext, useState, useEffect } from 'react';
+import React, { createContext, useState, useEffect, useCallback } from 'react';
 import { Platform } from 'react-native';
-import api from '@/services/api';
+import api, { definirAoExpirarSessao } from '@/services/api';
+import { definirUsuarioOffline, limparCacheDoUsuario } from '@/services/offline';
 import * as SecureStore from 'expo-secure-store';
 
 // Utilitário para persistência multiplataforma
@@ -43,6 +44,8 @@ interface AuthContextType {
     session: string | null;
     user: Produtor | null;
     isLoading: boolean;
+    /** true quando o app saiu sozinho porque o servidor recusou o token (401). */
+    sessaoExpirada: boolean;
     signIn: (email: string, senha: string) => Promise<void>;
     signOut: () => Promise<void>;
     atualizarUsuario: (produtor: Produtor) => Promise<void>;
@@ -52,6 +55,7 @@ export const AuthContext = createContext<AuthContextType>({
     session: null,
     user: null,
     isLoading: true,
+    sessaoExpirada: false,
     signIn: async () => { },
     signOut: async () => { },
     atualizarUsuario: async () => { },
@@ -61,6 +65,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [session, setSession] = useState<string | null>(null);
     const [user, setUser] = useState<Produtor | null>(null);
     const [isLoading, setIsLoading] = useState(true);
+    const [sessaoExpirada, setSessaoExpirada] = useState(false);
+
+    // 401 em qualquer tela: o interceptor já limpou o storage; aqui o app sai de fato
+    // (o RootLayout leva ao login). A fila offline do usuário fica guardada para o próximo login.
+    const expirarSessao = useCallback(() => {
+        setSession((atual) => {
+            if (atual) setSessaoExpirada(true);
+            return null;
+        });
+        setUser(null);
+        definirUsuarioOffline(null).catch(() => {});
+    }, []);
+
+    useEffect(() => {
+        definirAoExpirarSessao(expirarSessao);
+        return () => definirAoExpirarSessao(null);
+    }, [expirarSessao]);
 
     useEffect(() => {
         const loadStorageData = async () => {
@@ -69,7 +90,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 const storedToken = await storage.getItem('user_token');
 
                 if (storedUser && storedToken) {
-                    setUser(JSON.parse(storedUser));
+                    const produtor: Produtor = JSON.parse(storedUser);
+                    await definirUsuarioOffline(produtor?.id ?? null);
+                    setUser(produtor);
                     setSession(storedToken);
                 }
             } catch (e) {
@@ -105,8 +128,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         await storage.setItem('user_token', token);
         await storage.setItem('user_data', JSON.stringify(produtor));
+        await definirUsuarioOffline(produtor.id ?? null);
 
         // O Contexto apenas atualiza o estado; o redirecionamento é responsabilidade do RootLayout.
+        setSessaoExpirada(false);
         setSession(token);
         setUser(produtor);
     };
@@ -115,8 +140,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         try {
             await storage.removeItem('user_token');
             await storage.removeItem('user_data');
+            // Cache de leitura é apagado; a fila de envios pendentes do usuário é preservada
+            // (separada por id) e volta quando ele entrar de novo. Outro usuário não a vê.
+            await limparCacheDoUsuario(user?.id ?? null);
+            await definirUsuarioOffline(null);
 
             // Limpa o estado. O RootLayout detectará a mudança e levará ao login.
+            setSessaoExpirada(false);
             setSession(null);
             setUser(null);
         } catch (e) {
@@ -131,7 +161,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     return (
-        <AuthContext.Provider value={{ session, user, isLoading, signIn, signOut, atualizarUsuario }}>
+        <AuthContext.Provider value={{ session, user, isLoading, sessaoExpirada, signIn, signOut, atualizarUsuario }}>
             {children}
         </AuthContext.Provider>
     );

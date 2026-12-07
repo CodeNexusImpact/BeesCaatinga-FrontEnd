@@ -5,21 +5,29 @@ import { useRouter } from 'expo-router';
 import {temaCores} from '@/constants/cores';
 import { useAuth } from '@/hooks/useAuth';
 import { alerta } from '@/utils/alerta';
+import { useFilaOffline } from '@/services/offline';
 
 const BottomMenu = () => {
     const router = useRouter();
     const { signOut } = useAuth();
+    const { fila } = useFilaOffline();
 
     const handleSair = () => {
+        // Os registros não enviados ficam guardados neste aparelho e voltam quando a pessoa entrar de novo.
+        const pergunta = fila.length
+            ? `Você tem ${fila.length} registro(s) ainda não enviado(s). Eles ficam guardados neste aparelho e serão enviados quando você entrar de novo.
+
+Deseja sair?`
+            : "Deseja realmente sair do sistema?";
         if (Platform.OS === 'web') {
-            const confirmar = window.confirm("Deseja realmente sair do sistema?");
+            const confirmar = window.confirm(pergunta);
             if (confirmar) {
                 signOut();
             }
         } else {
             alerta(
                 "Sair",
-                "Deseja realmente sair do sistema?",
+                pergunta,
                 [
                     { text: "Cancelar", style: "cancel" },
                     { 

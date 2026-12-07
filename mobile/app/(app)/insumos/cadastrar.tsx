@@ -14,6 +14,7 @@ import { cadastrarInsumo } from '@/services/insumoService';
 import { useAuth } from '@/hooks/useAuth';
 import Checkbox from 'expo-checkbox';
 import { alerta, alertaSalvo } from '@/utils/alerta';
+import { mensagemDeErro } from '@/utils/erros';
 
 export default function CadastrarInsumo() {
   const router = useRouter();
@@ -61,7 +62,7 @@ export default function CadastrarInsumo() {
       else setModalSucessoVisivel(true);
     } catch (error) {
       console.error('❌ [CADASTRAR INSUMO] Erro:', error);
-      alerta('Erro', 'Não foi possível realizar o cadastro no servidor.');
+      alerta('Erro', mensagemDeErro(error, 'Não foi possível realizar o cadastro.'));
     } finally {
       setIsSubmitting(false);
     }

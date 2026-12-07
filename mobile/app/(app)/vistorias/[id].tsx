@@ -9,6 +9,7 @@ import { useAuth } from '@/hooks/useAuth';
 import ModalConfirmacao from '@/components/notificacao/modalConfirmacao';
 import { voltar } from '@/utils/navegacao';
 import { alerta } from '@/utils/alerta';
+import { mensagemDeErro } from '@/utils/erros';
 
 type Vistoria = Awaited<ReturnType<typeof getVistoriaById>>;
 
@@ -67,7 +68,7 @@ export default function DetalhesVistoria() {
         router.push('/vistorias/listar');
       } catch (error) {
         console.error('Erro ao excluir:', error);
-        alerta('Erro', 'Não foi possível excluir a vistoria.');
+        alerta('Erro', mensagemDeErro(error, 'Não foi possível excluir a vistoria.'));
       }
     }
   };

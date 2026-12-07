@@ -28,6 +28,7 @@ import cores from '@/constants/cores';
 import layout from '@/constants/layout';
 import { voltar } from '@/utils/navegacao';
 import { alerta, alertaSalvo, idDoSeletor } from '@/utils/alerta';
+import { mensagemDeErro } from '@/utils/erros';
 
 export default function Cadastrar() {
     const router = useRouter();
@@ -101,7 +102,7 @@ export default function Cadastrar() {
             voltar(router);
         } catch (error) {
             console.error('Erro ao cadastrar colmeia:', error);
-            alerta('Erro', 'Não foi possível cadastrar a colmeia.');
+            alerta('Não foi possível cadastrar', mensagemDeErro(error, 'Não foi possível cadastrar a colmeia.'));
         } finally {
             setLoading(false);
         }

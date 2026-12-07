@@ -18,6 +18,7 @@ import { listarApiariosPorProdutor } from '@/services/apiarioService';
 import { listarColmeiasPorApiario } from '@/services/colmeiaService';
 import { voltar } from '@/utils/navegacao';
 import { alerta, alertaSalvo, idDoSeletor } from '@/utils/alerta';
+import { mensagemDeErro } from '@/utils/erros';
 
 type Opcao = { label: string; value: string };
 
@@ -126,7 +127,7 @@ export default function Editar() {
                 { text: 'OK', onPress: () => router.push('/producao/listar') }
             ]);
         } catch (error) {
-            alerta('Erro', 'Não foi possível salvar as alterações.');
+            alerta('Erro', mensagemDeErro(error, 'Não foi possível salvar as alterações.'));
         } finally {
             setIsSaving(false);
         }
@@ -153,7 +154,7 @@ export default function Editar() {
                                 { text: 'OK', onPress: () => router.push('/producao/listar') }
                             ]);
                         } catch (error) {
-                            alerta('Erro', 'Não foi possível apagar o registro.');
+                            alerta('Erro', mensagemDeErro(error, 'Não foi possível apagar o registro.'));
                         }
                     }
                 }

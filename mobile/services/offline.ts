@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { useSyncExternalStore } from 'react';
 import api from './api';
+import { mensagemDeErro } from '@/utils/erros';
 
 /**
  * Modo híbrido offline/online.
@@ -12,6 +13,8 @@ import api from './api';
  *   nos POSTs, para que uma repetição nunca duplique o registro.
  * - O item só sai da fila quando o servidor confirma. Erros ficam visíveis por item, com nova tentativa.
  * - As últimas listas carregadas ficam em cache para leitura sem internet.
+ * - Fila, mapa de ids e cache são separados por produtor (chave com o id). Ao sair, a fila do usuário
+ *   continua guardada no aparelho (volta quando ele entrar de novo) e outro usuário não a vê nem a envia.
  */
 
 export type TipoRegistro = 'apiario' | 'colmeia' | 'insumo' | 'vistoria' | 'producao' | 'lote' | 'outro';
@@ -30,12 +33,21 @@ export interface ItemFila {
   erro?: string | null;
 }
 
-const CHAVE_FILA = '@offline:fila';
-const CHAVE_IDS = '@offline:ids';
-const PREFIXO_CACHE = '@offline:cache:';
+// Chaves antigas (globais, antes da separação por usuário). Só lidas uma vez, na migração.
+const CHAVE_FILA_LEGADA = '@offline:fila';
+const CHAVE_IDS_LEGADA = '@offline:ids';
+const PREFIXO_CACHE_LEGADO = '@offline:cache:';
+const CACHE_POR_USUARIO = /^@offline:cache:u\d+:/;
+
+type Dono = number | null;
+const sufixo = (dono: Dono) => (dono == null ? 'anonimo' : String(dono));
+const chaveFila = (dono: Dono) => `@offline:fila:${sufixo(dono)}`;
+const chaveIds = (dono: Dono) => `@offline:ids:${sufixo(dono)}`;
+const prefixoCache = (dono: Dono) => `@offline:cache:u${sufixo(dono)}:`;
 const ORDEM: TipoRegistro[] = ['apiario', 'colmeia', 'insumo', 'vistoria', 'producao', 'lote', 'outro'];
 const TEM_LOCAL = /local:[0-9a-f-]{36}/;
 
+let usuarioAtual: Dono = null;
 let fila: ItemFila[] = [];
 let carregada = false;
 let sincronizando = false;
@@ -66,29 +78,122 @@ export function estaOnline(): boolean {
 /** Erro sem resposta do servidor (sem internet, DNS, CORS de rede, tempo esgotado). */
 export const ehErroDeRede = (e: any) => !!e && !e.response && (e.code === 'ERR_NETWORK' || e.code === 'ECONNABORTED' || e.message === 'Network Error' || e.code === 'ETIMEDOUT');
 
+async function lerFila(dono: Dono): Promise<ItemFila[]> {
+  try {
+    const bruto = await AsyncStorage.getItem(chaveFila(dono));
+    const lista = bruto ? JSON.parse(bruto) : [];
+    return Array.isArray(lista) ? lista : [];
+  } catch {
+    return [];
+  }
+}
+
 async function carregar() {
   if (carregada) return;
-  try {
-    const bruto = await AsyncStorage.getItem(CHAVE_FILA);
-    const lista = bruto ? JSON.parse(bruto) : [];
-    fila = Array.isArray(lista) ? lista : [];
-  } catch {
-    fila = [];
-  }
+  const dono = usuarioAtual;
+  const lista = await lerFila(dono);
+  // O usuário pode ter mudado enquanto lia (login/logout): descarta a leitura antiga.
+  if (usuarioAtual !== dono || carregada) return;
+  fila = lista;
   carregada = true;
   avisar();
 }
 
 async function salvar() {
-  await AsyncStorage.setItem(CHAVE_FILA, JSON.stringify(fila));
+  await AsyncStorage.setItem(chaveFila(usuarioAtual), JSON.stringify(fila));
   avisar();
 }
 
-async function mapaIds(): Promise<Record<string, number>> {
+async function mapaIds(dono: Dono): Promise<Record<string, number>> {
   try {
-    return JSON.parse((await AsyncStorage.getItem(CHAVE_IDS)) || '{}');
+    return JSON.parse((await AsyncStorage.getItem(chaveIds(dono))) || '{}');
   } catch {
     return {};
+  }
+}
+
+/**
+ * Dono de um item pelo id do produtor na URL (`/produtor/{id}` ou `/{recurso}/{id}` nas criações)
+ * e, se houver, no corpo (`produtor_id`/`produtorId`). Sem prova, ou com URL e corpo divergentes: null.
+ */
+export function donoDoItem(item: Pick<ItemFila, 'url' | 'corpo'>): number | null {
+  const caminho = String(item.url ?? '').replace(/^https?:\/\/[^/]+/, '').split('?')[0];
+  let daUrl: number | null = null;
+  const m1 = caminho.match(/\/produtor\/(\d+)(?:\/|$)/);
+  const m2 = caminho.match(/^\/?(?:apiarios|insumos|producoes|lotes)\/(\d+)\/?$/);
+  if (m1) daUrl = Number(m1[1]);
+  else if (m2) daUrl = Number(m2[1]);
+  const c = item.corpo && typeof item.corpo === 'object' ? item.corpo : {};
+  const bruto = c.produtor_id ?? c.produtorId;
+  const doCorpo = bruto != null && /^\d+$/.test(String(bruto)) ? Number(bruto) : null;
+  if (daUrl != null && doCorpo != null && daUrl !== doCorpo) return null;
+  return daUrl ?? doCorpo;
+}
+
+/**
+ * Versões anteriores guardavam fila e ids sem dono (chave global). Ao entrar, cada usuário recebe
+ * só os itens que comprovadamente são dele (id do produtor na URL/corpo). Os de outro produtor ou
+ * de dono desconhecido continuam na chave antiga, intactos, até o dono entrar. Nada é apagado:
+ * a chave antiga só sai quando fica vazia. O cache global antigo (só leitura) é descartado.
+ */
+async function migrarDadosLegados(dono: number) {
+  try {
+    const brutoFila = await AsyncStorage.getItem(CHAVE_FILA_LEGADA);
+    const brutoIds = await AsyncStorage.getItem(CHAVE_IDS_LEGADA);
+    let restante: ItemFila[] = [];
+    if (brutoFila) {
+      const legada: ItemFila[] = JSON.parse(brutoFila);
+      const lista = Array.isArray(legada) ? legada : [];
+      const meus = lista.filter((i) => donoDoItem(i) === dono);
+      restante = lista.filter((i) => donoDoItem(i) !== dono);
+      if (meus.length) {
+        // Grava primeiro na fila do usuário e só depois reduz a antiga: uma falha no meio duplica
+        // (o uuid evita repetir), mas nunca perde item.
+        const atual = await lerFila(dono);
+        const uuids = new Set(atual.map((i) => i.uuid));
+        await AsyncStorage.setItem(chaveFila(dono), JSON.stringify([...atual, ...meus.filter((i) => !uuids.has(i.uuid))]));
+        if (restante.length) await AsyncStorage.setItem(CHAVE_FILA_LEGADA, JSON.stringify(restante));
+        else await AsyncStorage.removeItem(CHAVE_FILA_LEGADA);
+      }
+    }
+    if (brutoIds) {
+      // O mapa uuid -> id do servidor só serve para resolver dependências; copiá-lo não expõe dados.
+      const ids = { ...JSON.parse(brutoIds), ...(await mapaIds(dono)) };
+      await AsyncStorage.setItem(chaveIds(dono), JSON.stringify(ids));
+      if (!restante.length) await AsyncStorage.removeItem(CHAVE_IDS_LEGADA);
+    }
+    const legados = (await AsyncStorage.getAllKeys()).filter(
+      (k) => k.startsWith(PREFIXO_CACHE_LEGADO) && !CACHE_POR_USUARIO.test(k) && !k.startsWith(prefixoCache(null)),
+    );
+    if (legados.length) await AsyncStorage.multiRemove(legados);
+  } catch (e) {
+    console.warn('[offline] migração da fila antiga falhou', e);
+  }
+}
+
+/**
+ * Define o dono da fila/cache (chamado pelo AuthContext ao entrar, ao restaurar a sessão e ao sair).
+ * `null` = ninguém logado: a fila em memória fica vazia, mas a do usuário anterior continua salva.
+ */
+export async function definirUsuarioOffline(produtorId: number | null) {
+  if (produtorId === usuarioAtual && carregada) return;
+  usuarioAtual = produtorId;
+  fila = [];
+  carregada = false;
+  avisar();
+  if (produtorId == null) return;
+  await migrarDadosLegados(produtorId);
+  await carregar();
+}
+
+/** Apaga somente o cache de leitura do usuário (a fila de envios pendentes é preservada). */
+export async function limparCacheDoUsuario(produtorId: number | null) {
+  if (produtorId == null) return;
+  try {
+    const chaves = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(prefixoCache(produtorId)));
+    if (chaves.length) await AsyncStorage.multiRemove(chaves);
+  } catch {
+    /* cache é descartável */
   }
 }
 
@@ -182,20 +287,42 @@ export interface ResultadoSincronizacao {
   pendentes: number;
   erros: number;
   semInternet: boolean;
+  sessaoExpirada?: boolean;
 }
 
 /** Envia a fila em ordem de dependência. Nunca apaga um item sem confirmação do servidor. */
 export async function sincronizar(): Promise<ResultadoSincronizacao> {
   await carregar();
-  if (sincronizando) return { enviados: 0, pendentes: fila.length, erros: 0, semInternet: false };
+  if (sincronizando || usuarioAtual == null) return { enviados: 0, pendentes: fila.length, erros: 0, semInternet: false };
   sincronizando = true;
   avisar();
+  // A sincronização pertence a quem a iniciou: se a sessão cair no meio (401/logout), ela para e
+  // grava o resultado na fila desse usuário, sem tocar na de outra pessoa.
+  const dono = usuarioAtual;
+  let lista = fila;
+  const atual = () => (usuarioAtual === dono ? fila : lista);
+  const persistir = async () => {
+    lista = [...atual()];
+    await AsyncStorage.setItem(chaveFila(dono), JSON.stringify(lista));
+    if (usuarioAtual === dono) {
+      fila = lista;
+      avisar();
+    }
+  };
   let enviados = 0;
   let semInternet = false;
+  let sessaoExpirada = false;
   try {
-    const ids = await mapaIds();
+    const ids = await mapaIds(dono);
     const ordenada = [...fila].sort((a, b) => ORDEM.indexOf(a.tipo) - ORDEM.indexOf(b.tipo) || a.criadoEm.localeCompare(b.criadoEm));
     for (const item of ordenada) {
+      if (usuarioAtual !== dono) break;
+      const donoItem = donoDoItem(item);
+      if (donoItem != null && donoItem !== dono) {
+        // Defesa: nunca envia registro de outro produtor com a sessão deste.
+        item.erro = 'Este registro é de outra conta e não será enviado por esta.';
+        continue;
+      }
       const url = resolver(item.url, ids);
       const corpoTxt = resolver(JSON.stringify(item.corpo ?? null), ids);
       if (url == null || corpoTxt == null) {
@@ -210,11 +337,12 @@ export async function sincronizar(): Promise<ResultadoSincronizacao> {
             : await api.put(url, corpo);
         if (item.metodo === 'POST' && resp.data?.id != null) {
           ids[item.uuid] = resp.data.id;
-          await AsyncStorage.setItem(CHAVE_IDS, JSON.stringify(ids));
+          await AsyncStorage.setItem(chaveIds(dono), JSON.stringify(ids));
         }
-        fila = fila.filter((i) => i.uuid !== item.uuid);
+        lista = atual().filter((i) => i.uuid !== item.uuid);
+        if (usuarioAtual === dono) fila = lista;
         enviados++;
-        await salvar();
+        await persistir();
       } catch (e: any) {
         item.tentativas += 1;
         if (ehErroDeRede(e)) {
@@ -222,17 +350,21 @@ export async function sincronizar(): Promise<ResultadoSincronizacao> {
           semInternet = true;
           break;
         }
-        const msg = e?.response?.data?.message || e?.message || 'Erro ao enviar.';
-        const campos = Array.isArray(e?.response?.data?.fieldErrors) ? e.response.data.fieldErrors.map((f: any) => f.message).join(' ') : '';
-        item.erro = `${msg}${campos ? ` ${campos}` : ''}`;
+        if (e?.response?.status === 401) {
+          // Sessão expirada: nada mais vai passar. Para aqui; o item continua guardado para depois do login.
+          item.erro = 'Sua sessão expirou. Entre de novo para enviar.';
+          sessaoExpirada = true;
+          break;
+        }
+        item.erro = mensagemDeErro(e, 'Não foi possível enviar.');
       }
     }
   } finally {
     sincronizando = false;
-    fila = [...fila];
-    await salvar();
+    await persistir();
   }
-  return { enviados, pendentes: fila.length, erros: fila.filter((i) => i.erro).length, semInternet };
+  const restante = atual();
+  return { enviados, pendentes: restante.length, erros: restante.filter((i) => i.erro).length, semInternet, sessaoExpirada };
 }
 
 /** Remove um item da fila (somente por ação explícita do usuário, com confirmação). */
@@ -248,13 +380,14 @@ export async function descartarItem(uuid: string) {
  */
 export async function lerComCache<T>(chave: string, buscar: () => Promise<T[]>, tipoPendentes?: TipoRegistro): Promise<T[]> {
   let dados: T[];
+  const chaveCache = prefixoCache(usuarioAtual) + chave;
   try {
     dados = await buscar();
-    AsyncStorage.setItem(PREFIXO_CACHE + chave, JSON.stringify(dados)).catch(() => {});
+    if (usuarioAtual != null) AsyncStorage.setItem(chaveCache, JSON.stringify(dados)).catch(() => {});
   } catch (e) {
     if (!ehErroDeRede(e)) throw e;
     // Sem rede: última lista salva; sem cache, lista vazia (os pendentes do aparelho ainda aparecem).
-    const bruto = await AsyncStorage.getItem(PREFIXO_CACHE + chave).catch(() => null);
+    const bruto = usuarioAtual == null ? null : await AsyncStorage.getItem(chaveCache).catch(() => null);
     dados = bruto ? JSON.parse(bruto) : [];
   }
   if (!tipoPendentes) return dados;

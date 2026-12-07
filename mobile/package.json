@@ -21,7 +21,7 @@
     "@react-navigation/elements": "^2.6.3",
     "@react-navigation/native": "^7.1.8",
     "@shopify/react-native-skia": "2.6.2",
-    "axios": "^1.16.0",
+    "axios": "^1.22.0",
     "expo": "^57.0.0",
     "expo-asset": "~57.0.11",
     "expo-checkbox": "~57.0.0",

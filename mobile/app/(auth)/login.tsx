@@ -17,7 +17,7 @@ function Login() {
   const [senha, setSenha] = useState(__DEV__ ? 'dev123' : '');
   const [loading, setLoading] = useState(false);
 
-  const { signIn } = useAuth();
+  const { signIn, sessaoExpirada } = useAuth();
   const router = useRouter();
   const navigation = useNavigation();
 
@@ -46,6 +46,11 @@ function Login() {
 
   return (
     <TelaAuth titulo="Entrar" subtitulo="Use o e-mail e a senha do seu cadastro.">
+      {sessaoExpirada && (
+        <View style={styles.aviso} accessibilityRole="alert">
+          <Text style={styles.avisoTexto}>Sua sessão expirou. Entre de novo.</Text>
+        </View>
+      )}
       <Input
         label="E-mail"
         iconName="email"
@@ -80,6 +85,8 @@ const styles = StyleSheet.create({
   esqueceuSenha: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center' },
   esqueceuSenhaTexto: { color: cores.secundaria, fontWeight: 'bold', fontSize: 16, textDecorationLine: 'underline' },
   textoSimples: { color: cores.textoSecundario, fontSize: 16, textAlign: 'center' },
+  aviso: { backgroundColor: '#FFF4E5', borderColor: '#E0A030', borderWidth: 1, borderRadius: 8, padding: 12, marginBottom: 12 },
+  avisoTexto: { color: '#5C3B00', fontSize: 16, textAlign: 'center', fontWeight: 'bold' },
 });
 
 export default Login;

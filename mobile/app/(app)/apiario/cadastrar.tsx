@@ -18,6 +18,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { atualizarApiario, cadastrarApiario, listarApiariosPorProdutor } from '@/services/apiarioService';
 import { voltar } from '@/utils/navegacao';
 import { alerta, alertaSalvo, idDoSeletor } from '@/utils/alerta';
+import { mensagemDeErro } from '@/utils/erros';
 import SeletorLocalizacao, { Coordenada } from '@/components/mapa/seletorLocalizacao';
 import { validarCoordenadas } from '@/components/mapa/mapaComum';
 
@@ -155,8 +156,7 @@ const CadastrarApiario = () => {
             router.replace('/apiario/listar');
         } catch (error: any) {
             console.error('Erro ao salvar apiário:', error);
-            const msg = error?.response?.data?.message;
-            alerta("Erro", msg || `Não foi possível ${editando ? 'atualizar' : 'cadastrar'} o apiário.`);
+            alerta("Erro", mensagemDeErro(error, `Não foi possível ${editando ? 'atualizar' : 'cadastrar'} o apiário.`));
         } finally {
             setLoading(false);
         }

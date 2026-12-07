@@ -16,6 +16,7 @@ import { atualizarColmeia, buscarColmeiaPorId } from '@/services/colmeiaService'
 import type { ColmeiaAtualizadaDTO, TipoColmeia } from '@/types/apiario/colmeia';
 import { voltar } from '@/utils/navegacao';
 import { alerta, alertaSalvo, idDoSeletor } from '@/utils/alerta';
+import { mensagemDeErro } from '@/utils/erros';
 
 const tipoOptions = [
   { label: 'Madeira', value: 'MADEIRA' },
@@ -119,8 +120,8 @@ export default function EditarColmeia() {
       const salvo = await atualizarColmeia(user.id, apiarioId, colmeiaId, dto);
       alertaSalvo(salvo, 'Colmeia atualizada com sucesso!');
       voltar(router);
-    } catch {
-      alerta('Erro', 'Não foi possível salvar as alterações.');
+    } catch (error) {
+      alerta('Não foi possível salvar', mensagemDeErro(error, 'Não foi possível salvar as alterações.'));
     } finally {
       setSalvando(false);
     }

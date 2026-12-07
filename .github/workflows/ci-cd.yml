@@ -2,9 +2,9 @@ name: CI/CD Frontend
 
 on:
   push:
-    branches: [main]
+    branches: [main, claude/homologacao-producao]
   pull_request:
-    branches: [main]
+    branches: [main, claude/homologacao-producao]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

@@ -58,12 +58,27 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
-// Sessão inválida/expirada: limpa somente em 401 (404 é recurso inexistente, não sessão).
+// Quem reage à sessão expirada (o AuthContext registra: sai do app e volta ao login com aviso).
+let aoExpirarSessao: (() => void) | null = null;
+export const definirAoExpirarSessao = (fn: (() => void) | null) => {
+  aoExpirarSessao = fn;
+};
+
+// Sessão inválida/expirada: só em 401 de requisição que levava token (404 é recurso inexistente,
+// e o 401 do /login é senha errada, não sessão expirada).
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    if (error.response?.status === 401) {
-      await clearStorage();
+    const cabecalho: string | undefined = error?.config?.headers?.Authorization;
+    if (error.response?.status === 401 && cabecalho) {
+      // 401 atrasado de uma requisição feita com um token antigo (ex.: antes de um novo login)
+      // não pode derrubar a sessão nova: só expira se o token usado ainda é o atual.
+      const tokenUsado = String(cabecalho).replace(/^Bearer\s+/i, '');
+      const tokenAtual = await getToken();
+      if (tokenAtual && tokenAtual === tokenUsado) {
+        await clearStorage();
+        aoExpirarSessao?.();
+      }
     }
     return Promise.reject(error);
   }

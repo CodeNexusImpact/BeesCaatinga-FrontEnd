@@ -19,6 +19,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { maskDate } from '@/utils/masks';
 import { voltar } from '@/utils/navegacao';
 import { alerta, alertaSalvo, idDoSeletor } from '@/utils/alerta';
+import { mensagemDeErro } from '@/utils/erros';
 
 const CheckboxItem = ({ label, value, onValueChange }: {
   label: string; value: boolean; onValueChange: (value: boolean) => void;
@@ -135,7 +136,7 @@ export default function EditarVistoria() {
       router.push('/vistorias/listar');
     } catch (error) {
       console.error('Erro ao atualizar vistoria:', error);
-      alerta('Erro', 'Não foi possível atualizar a vistoria.');
+      alerta('Erro', mensagemDeErro(error, 'Não foi possível atualizar a vistoria.'));
     } finally {
       setIsSaving(false);
     }

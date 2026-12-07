@@ -16,6 +16,7 @@ import { maskDate } from '@/utils/masks';
 import { useAuth } from '@/hooks/useAuth';
 import { voltar } from '@/utils/navegacao';
 import { alerta, alertaSalvo, idDoSeletor } from '@/utils/alerta';
+import { mensagemDeErro } from '@/utils/erros';
 
 const CheckboxItem = ({
   label,
@@ -146,7 +147,7 @@ export default function CadastrarVistoria() {
       else setModalSucessoVisivel(true);
     } catch (error) {
       console.error('Erro ao salvar vistoria:', error);
-      alerta('Erro', 'Não foi possível salvar a vistoria.');
+      alerta('Erro', mensagemDeErro(error, 'Não foi possível salvar a vistoria.'));
     } finally {
       setLoading(false);
     }
