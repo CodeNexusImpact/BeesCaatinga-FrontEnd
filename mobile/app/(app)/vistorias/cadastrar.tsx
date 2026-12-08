@@ -1,5 +1,7 @@
 import Botao from '@/components/formulario/botao';
 import Input from '@/components/formulario/input';
+import CampoSugestao from '@/components/formulario/campoSugestao';
+import { registrarHistorico } from '@/utils/sugestoes';
 import Selector from '@/components/formulario/selector';
 import cores from '@/constants/cores';
 import layout from '@/constants/layout';
@@ -143,6 +145,7 @@ export default function CadastrarVistoria() {
       };
 
       const salvo = await cadastrarVistoria(user.id, apiario, colmeia, payload);
+      registrarHistorico('vistoria.observacoes', observacoes);
       if (salvo?.pendente) alertaSalvo(salvo, '');
       else setModalSucessoVisivel(true);
     } catch (error) {
@@ -219,14 +222,13 @@ export default function CadastrarVistoria() {
         </View>
       </View>
 
-      <Input
-        label="Observações:"
-        value={observacoes}
-        onChangeText={setObservacoes}
-        placeholder="Observações (opcional):"
-        multiline={true}
-        numberOfLines={5}
-        style={styles.textArea}
+      <CampoSugestao
+        rotulo="Observações (opcional)"
+        valor={observacoes}
+        onChange={setObservacoes}
+        placeholder="O que você viu na colmeia?"
+        campoLocal="vistoria.observacoes"
+        multiline
       />
 
       <Input label="Foto da vistoria (opcional)" useImagePicker imagemInicial={foto} onImagePicked={(url) => setFoto(url)} />

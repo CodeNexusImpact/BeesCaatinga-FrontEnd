@@ -1,5 +1,7 @@
 import Botao from '@/components/formulario/botao';
 import Input from '@/components/formulario/input';
+import CampoSugestao from '@/components/formulario/campoSugestao';
+import { registrarHistorico } from '@/utils/sugestoes';
 import Selector from '@/components/formulario/selector';
 import ModalSucesso from '@/components/notificacao/modalSucesso';
 import cores from '@/constants/cores';
@@ -115,6 +117,8 @@ export default function EditarInsumo() {
         try {
             setIsSaving(true);
             await atualizarInsumo(id!, user.id, payload);
+            registrarHistorico('insumo.nome', nome);
+            registrarHistorico('insumo.observacoes', observacoes);
             setModalSucessoVisivel(true);
         } catch (error) {
             console.error('❌ [EDITAR INSUMO] Erro ao salvar:', error);
@@ -145,12 +149,9 @@ export default function EditarInsumo() {
                 maxLength={10}
             />
 
-            <Input
-                label="Nome do Insumo*"
-                value={nome}
-                onChangeText={setNome}
-                placeholder="Ex: Cera Alveolada"
-            />
+            <View style={{ zIndex: 40 }}>
+                <CampoSugestao rotulo="Nome do insumo*" valor={nome} onChange={setNome} placeholder="Ex: Cera Alveolada" campoApi="nomeInsumo" campoLocal="insumo.nome" />
+            </View>
 
             <View style={[styles.row, { zIndex: 30 }]}>
                 <Input
@@ -210,14 +211,14 @@ export default function EditarInsumo() {
                 <Text style={styles.checkboxLabel}>Não se aplica / Sem validade</Text>
             </View>
 
-            <Input
-                label="Observações (opcional)"
-                value={observacoes}
-                onChangeText={setObservacoes}
+            <CampoSugestao
+                rotulo="Observações (opcional)"
+                valor={observacoes}
+                onChange={setObservacoes}
                 placeholder="Detalhes adicionais..."
-                multiline={true}
-                numberOfLines={4}
-                style={styles.textArea}
+                campoLocal="insumo.observacoes"
+                dica="Ex.: fornecedor, lote do fabricante, onde está guardado."
+                multiline
             />
 
             <Botao

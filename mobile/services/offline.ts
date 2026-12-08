@@ -186,6 +186,9 @@ export async function definirUsuarioOffline(produtorId: number | null) {
   await carregar();
 }
 
+/** Produtor dono dos dados locais no momento (null = ninguém logado). */
+export const produtorOfflineAtual = (): number | null => usuarioAtual;
+
 /** Apaga somente o cache de leitura do usuário (a fila de envios pendentes é preservada). */
 export async function limparCacheDoUsuario(produtorId: number | null) {
   if (produtorId == null) return;

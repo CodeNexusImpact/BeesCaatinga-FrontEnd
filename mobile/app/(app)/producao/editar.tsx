@@ -19,6 +19,8 @@ import { listarColmeiasPorApiario } from '@/services/colmeiaService';
 import { voltar } from '@/utils/navegacao';
 import { alerta, alertaSalvo, idDoSeletor } from '@/utils/alerta';
 import { mensagemDeErro } from '@/utils/erros';
+import { registrarHistorico } from '@/utils/sugestoes';
+import { TIPOS_MEL } from '@/constants/sugestoes';
 
 type Opcao = { label: string; value: string };
 
@@ -123,6 +125,7 @@ export default function Editar() {
             }
 
             const salvo = await atualizarProducao(id as string, user.id, dto);
+            registrarHistorico('producao.tipo', tipoProduto);
             alertaSalvo(salvo, 'Produção atualizada com sucesso!', [
                 { text: 'OK', onPress: () => router.push('/producao/listar') }
             ]);
@@ -189,7 +192,7 @@ export default function Editar() {
             <CampoKgLitros kg={kg} onChange={setKg} rotulo="Quantidade colhida" />
 
             <View style={{ zIndex: 40 }}>
-                <CampoSugestao rotulo="Tipo de mel" valor={tipoProduto} onChange={setTipoProduto} placeholder="Ex.: Mel de Jandaíra" campoApi="tipoProducao" campoLocal="producao.tipo" />
+                <CampoSugestao rotulo="Tipo de mel" valor={tipoProduto} onChange={setTipoProduto} placeholder="Ex.: Mel de Jandaíra" campoApi="tipoProducao" campoLocal="producao.tipo" opcoes={TIPOS_MEL} />
             </View>
 
             <Selector

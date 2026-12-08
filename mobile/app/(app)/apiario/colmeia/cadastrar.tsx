@@ -17,6 +17,8 @@ import { Stack, useRouter, useFocusEffect } from 'expo-router';
 // Componentes internos
 import Botao from '@/components/formulario/botao';
 import Input from '@/components/formulario/input';
+import CampoSugestao from '@/components/formulario/campoSugestao';
+import { registrarHistorico } from '@/utils/sugestoes';
 import Selector from '@/components/formulario/selector';
 import Subtexto from '@/components/subTexto';
 import { useAuth } from '@/hooks/useAuth';
@@ -98,6 +100,7 @@ export default function Cadastrar() {
             };
 
             const salvo = await cadastrarColmeia(userId, apiario, payload, apiarioOptions.find((a: any) => a.value === apiario)?.label);
+            registrarHistorico('colmeia.localizacao', detalhesDaLocalizacao);
             alertaSalvo(salvo, 'Colmeia cadastrada com sucesso!');
             voltar(router);
         } catch (error) {
@@ -197,11 +200,12 @@ export default function Cadastrar() {
                             : 'Localização não registrada'}
                     </Text>
                     <Botao title="📍 Usar localização atual" onPress={usarLocalizacaoAtual} cor="secundaria" />
-                    <Input
-                        label="Detalhes da localização:"
+                    <CampoSugestao
+                        rotulo="Detalhes da localização"
                         placeholder="Ex.: perto do açude"
-                        value={detalhesDaLocalizacao}
-                        onChangeText={setDetalhesDaLocalizacao}
+                        valor={detalhesDaLocalizacao}
+                        onChange={setDetalhesDaLocalizacao}
+                        campoLocal="colmeia.localizacao"
                     />
                 </View>
 

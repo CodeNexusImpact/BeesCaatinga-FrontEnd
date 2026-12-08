@@ -10,6 +10,7 @@ import Input from '@/components/formulario/input';
 import FormEndereco from '@/components/formulario/formEndereco';
 import Botao from '@/components/formulario/botao';
 import Subtexto from '@/components/subTexto';
+import cores from '@/constants/cores';
 
 import { styles as hero } from '@/styles/hero.styles';
 import { styles as formStyles } from '@/styles/forms.styles';
@@ -20,7 +21,8 @@ import { voltar } from '@/utils/navegacao';
 import { alerta, alertaSalvo, idDoSeletor } from '@/utils/alerta';
 import { mensagemDeErro } from '@/utils/erros';
 import SeletorLocalizacao, { Coordenada } from '@/components/mapa/seletorLocalizacao';
-import { validarCoordenadas } from '@/components/mapa/mapaComum';
+import { arredondarCoordenada, validarCoordenadas } from '@/components/mapa/mapaComum';
+import { registrarHistorico } from '@/utils/sugestoes';
 
 const isoParaBr = (iso?: string | null) => {
     if (!iso) return '';
@@ -97,7 +99,8 @@ const CadastrarApiario = () => {
                     rua: a.rua ?? '',
                     numero: a.numero ?? '',
                     complemento: a.complemento ?? '',
-                    coordenadas: { latitude: Number(a.latitude ?? 0), longitude: Number(a.longitude ?? 0) },
+                    // O ponto salvo fica em `local`; `endereco.coordenadas` guarda só a sugestão vinda do CEP.
+                    coordenadas: { latitude: 0, longitude: 0 },
                 });
                 setLocal(a.latitude != null && a.longitude != null ? { latitude: Number(a.latitude), longitude: Number(a.longitude) } : null);
             })
@@ -143,15 +146,25 @@ const CadastrarApiario = () => {
             caminhoDaFoto: foto || undefined,
         };
 
+        // Histórico local (por produtor): sugere estes valores no próximo cadastro, mesmo sem internet.
+        const lembrarEndereco = () => {
+            registrarHistorico('endereco.estado', endereco.estado);
+            registrarHistorico('endereco.cidade', endereco.cidade);
+            registrarHistorico('endereco.bairro', endereco.bairro);
+            registrarHistorico('endereco.propriedade', endereco.propriedade);
+        };
+
         try {
             if (editando) {
                 const { produtor_id: _ignorado, ...dadosAtualizacao } = apiarioData;
                 const salvo = await atualizarApiario(Number(apiarioId), user.id, dadosAtualizacao);
+                lembrarEndereco();
                 alertaSalvo(salvo, "Apiário atualizado com sucesso!");
                 voltar(router);
                 return;
             }
             const salvo = await cadastrarApiario(user.id, apiarioData);
+            lembrarEndereco();
             alertaSalvo(salvo, "Apiário cadastrado com sucesso!");
             router.replace('/apiario/listar');
         } catch (error: any) {
@@ -199,6 +212,21 @@ const CadastrarApiario = () => {
                 </View>
                 <View style={formStyles.formStyle}>
                     <Subtexto>Localização no Mapa</Subtexto>
+                    {!local && !!(endereco.coordenadas?.latitude || endereco.coordenadas?.longitude) && (
+                        <Botao
+                            title="Marcar no mapa perto do CEP"
+                            iconName="location"
+                            cor="branca"
+                            tamanho="medio"
+                            onPress={() => setLocal({
+                                latitude: arredondarCoordenada(Number(endereco.coordenadas.latitude)),
+                                longitude: arredondarCoordenada(Number(endereco.coordenadas.longitude)),
+                            })}
+                        />
+                    )}
+                    {!!local && local.latitude === arredondarCoordenada(Number(endereco.coordenadas?.latitude)) && local.longitude === arredondarCoordenada(Number(endereco.coordenadas?.longitude)) && (
+                        <Text style={{ fontSize: 15, color: cores.textoSecundario }}>Este ponto é só perto do CEP. Toque no mapa no lugar certo do apiário.</Text>
+                    )}
                     <SeletorLocalizacao valor={local} onChange={setLocal} />
                 </View>
                 <View style={formStyles.formStyle}>

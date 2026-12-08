@@ -20,6 +20,7 @@ import { mensagemDeErro } from '@/utils/erros';
 import { dataValida } from '@/utils/datas';
 import { formatarKgL } from '@/utils/mel';
 import { lembrarEscolha, registrarHistorico, ultimaEscolha } from '@/utils/sugestoes';
+import { TIPOS_MEL } from '@/constants/sugestoes';
 
 export default function CadastrarProducao() {
   const router = useRouter();
@@ -145,8 +146,6 @@ export default function CadastrarProducao() {
     </ScrollView>
   );
 }
-
-const TIPOS_MEL = ['Mel de Jandaíra', 'Mel de Marmeleiro', 'Mel de Aroeira', 'Mel de Angico', 'Mel silvestre', 'Mel de Uruçu'];
 
 // Estilos
 const styles = StyleSheet.create({

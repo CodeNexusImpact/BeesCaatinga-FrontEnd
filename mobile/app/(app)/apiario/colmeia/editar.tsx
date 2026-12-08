@@ -5,6 +5,8 @@ import * as Location from 'expo-location';
 
 import Botao from '@/components/formulario/botao';
 import Input from '@/components/formulario/input';
+import CampoSugestao from '@/components/formulario/campoSugestao';
+import { registrarHistorico } from '@/utils/sugestoes';
 import Selector from '@/components/formulario/selector';
 import Subtexto from '@/components/subTexto';
 import ImagemPicker from '@/components/formulario/imagemPicker';
@@ -118,6 +120,7 @@ export default function EditarColmeia() {
         longitude,
       };
       const salvo = await atualizarColmeia(user.id, apiarioId, colmeiaId, dto);
+      registrarHistorico('colmeia.localizacao', detalhesDaLocalizacao);
       alertaSalvo(salvo, 'Colmeia atualizada com sucesso!');
       voltar(router);
     } catch (error) {
@@ -160,7 +163,7 @@ export default function EditarColmeia() {
             : 'Localização não definida'}
         </Text>
         <Botao title="📍 Usar localização atual" onPress={usarLocalizacaoAtual} cor="secundaria" style={styles.buttonLocalizacao} />
-        <Input label="Detalhes da localização" value={detalhesDaLocalizacao} onChangeText={setDetalhesDaLocalizacao} placeholder="Ex.: perto do açude" />
+        <CampoSugestao rotulo="Detalhes da localização" valor={detalhesDaLocalizacao} onChange={setDetalhesDaLocalizacao} placeholder="Ex.: perto do açude" campoLocal="colmeia.localizacao" />
       </View>
 
       <View style={styles.secao}>

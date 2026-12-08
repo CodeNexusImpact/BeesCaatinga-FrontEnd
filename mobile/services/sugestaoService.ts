@@ -1,4 +1,5 @@
 import api from './api';
+import { produtorOfflineAtual } from './offline';
 
 /** Campos aceitos por GET /sugestoes (lista branca do backend). */
 export type CampoSugestao =
@@ -9,7 +10,8 @@ const cache = new Map<string, string[]>();
 
 /** Valores já cadastrados pelo produtor (máx. 20). Falhas/offline retornam lista vazia. */
 export async function buscarSugestoes(campo: CampoSugestao, q = ''): Promise<string[]> {
-  const chave = `${campo}|${q.toLowerCase()}`;
+  // Cache separado por produtor: outro usuário no mesmo aparelho não vê estes valores.
+  const chave = `${produtorOfflineAtual() ?? 'anonimo'}|${campo}|${q.toLowerCase()}`;
   if (cache.has(chave)) return cache.get(chave)!;
   try {
     const { data } = await api.get<string[]>('/sugestoes', { params: { campo, q } });
