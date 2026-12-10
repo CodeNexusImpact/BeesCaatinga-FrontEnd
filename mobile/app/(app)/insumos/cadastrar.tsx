@@ -32,12 +32,20 @@ export default function CadastrarInsumo() {
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [modalSucessoVisivel, setModalSucessoVisivel] = useState(false);
+  // Depois da 1ª tentativa de salvar, os erros acompanham o preenchimento.
+  const [tentouSalvar, setTentouSalvar] = useState(false);
+  const erros = {
+    nome: tentouSalvar && !nome.trim() ? 'Campo obrigatório.' : undefined,
+    quantidade: tentouSalvar && !quantidade ? 'Informe a quantidade.' : undefined,
+    tipo: tentouSalvar && !tipoInsumo ? 'Escolha o tipo.' : undefined,
+  };
 
   const handleSubmit = async () => {
     if (isSubmitting || !user?.id) return;
     
-    if (!nome || !quantidade || !tipoInsumo) {
-      alerta('Erro', 'Por favor, preencha os campos obrigatórios (*)');
+    if (!nome.trim() || !quantidade || !tipoInsumo) {
+      setTentouSalvar(true);
+      alerta('Faltam dados', 'Preencha os campos marcados em vermelho.');
       return;
     }
 
@@ -109,18 +117,20 @@ export default function CadastrarInsumo() {
       />
 
       <View style={{ zIndex: 40 }}>
-        <CampoSugestao rotulo="Nome do insumo" valor={nome} onChange={setNome} placeholder="Ex: Cera Alveolada" campoApi="nomeInsumo" campoLocal="insumo.nome" />
+        <CampoSugestao rotulo="Nome do insumo*" valor={nome} onChange={setNome} placeholder="Ex: Cera Alveolada" campoApi="nomeInsumo" campoLocal="insumo.nome" erro={erros.nome} />
       </View>
 
       <View style={[styles.row, { zIndex: 30 }]}>
-        <Input
-          label="Quantidade*"
-          value={quantidade}
-          onChangeText={(text) => setQuantidade(text.replace(/[^0-9.,]/g, ''))}
-          keyboardType="decimal-pad"
-          style={styles.inputMetade}
-          placeholder="0,0"
-        />
+        <View style={styles.inputMetade}>
+          <Input
+            label="Quantidade*"
+            erro={erros.quantidade}
+            value={quantidade}
+            onChangeText={(text) => setQuantidade(text.replace(/[^0-9.,]/g, ''))}
+            keyboardType="decimal-pad"
+            placeholder="0,0"
+          />
+        </View>
         <View style={styles.inputMetade}>
           <Selector
             label="Unidade medida"
@@ -135,6 +145,7 @@ export default function CadastrarInsumo() {
       <View style={{ zIndex: 20 }}>
         <Selector
           label="Tipo de insumo*"
+          erro={erros.tipo}
           options={tipoInsumoOptions}
           value={tipoInsumo}
           onSelect={setTipoInsumo}

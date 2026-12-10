@@ -7,10 +7,12 @@ import ModalSucesso from '@/components/notificacao/modalSucesso';
 import Subtexto from '@/components/subTexto';
 import cores from '@/constants/cores';
 import layout from '@/constants/layout';
-import { buscarInsumoPorId, deletarInsumo, Insumo } from '@/services/insumoService';
+import { buscarInsumoPorId, deletarInsumo, Insumo, textoOuNaoInformado } from '@/services/insumoService';
 import { useAuth } from '@/hooks/useAuth';
 import { voltar } from '@/utils/navegacao';
 import { alerta } from '@/utils/alerta';
+import { isoParaBr } from '@/utils/datas';
+import { rotuloEnum } from '@/components/graficos';
 
 export default function InsumoDetalhe() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -89,20 +91,20 @@ export default function InsumoDetalhe() {
    * dataInsumo, nome, tipoInsumo, quantidade, unidadeMedida, dataValidade, observacoes
    */
   const fields: CardField[] = [
-    { label: 'Data de Entrada', value: insumo.dataEntrada || '—' },
-    { label: 'Nome do Insumo', value: insumo.nome || '—' },
-    { label: 'Tipo do Insumo', value: insumo.tipo || '—' },
+    { label: 'Data de Entrada', value: isoParaBr(insumo.dataEntrada) || '—' },
+    { label: 'Nome do Insumo', value: textoOuNaoInformado(insumo.nome) },
+    { label: 'Tipo do Insumo', value: textoOuNaoInformado(insumo.tipo) },
     {
       label: 'Quantidade em Estoque',
-      value: `${insumo.quantidade ?? 0} ${insumo.unidadeMedida ?? ''}`.trim() || '0'
+      value: `${Number(insumo.quantidade ?? 0).toLocaleString('pt-BR')} ${insumo.unidadeMedida ? rotuloEnum(insumo.unidadeMedida) : ''}`.trim()
     },
-    { label: 'Validade', value: insumo.dataValidade || '—' },
+    { label: 'Validade', value: isoParaBr(insumo.dataValidade) || 'Não se aplica' },
     {
       label: 'Status Atual',
-      value: (insumo.statusInsumo || 'DISPONIVEL').replace('_', ' '),
+      value: rotuloEnum(insumo.statusInsumo || 'DISPONIVEL'),
       valueStyle: { color: getStatusColor(insumo.statusInsumo), fontWeight: 'bold' },
     },
-    { label: 'Observações', value: insumo.observacoes || '—' },
+    { label: 'Observações', value: insumo.observacoes?.trim() ? insumo.observacoes : '—' },
   ];
 
   return (

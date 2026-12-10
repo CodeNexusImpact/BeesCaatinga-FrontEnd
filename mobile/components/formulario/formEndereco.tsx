@@ -11,16 +11,20 @@ import { CAMPOS_CEP as CAMPOS, CampoAuto, mensagemCep, mesclarEnderecoCep } from
 import { UFS } from '@/constants/sugestoes';
 import cores from '@/constants/cores';
 
+export type ErrosEndereco = Partial<Record<'cep' | 'rua' | 'bairro' | 'cidade' | 'estado' | 'propriedade', string>>;
+
 interface FormEnderecoProps {
     enderecoInicial: EnderecoProps;
     onEnderecoChange: (endereco: EnderecoProps) => void;
+    /** Erros de validação por campo (exibidos abaixo de cada campo). */
+    erros?: ErrosEndereco;
 }
 
 type StatusCep = { tipo: 'buscando' | 'ok' | 'aviso'; texto: string } | null;
 
 const semCoordenadas = (e: EnderecoProps) => !e.coordenadas || (!Number(e.coordenadas.latitude) && !Number(e.coordenadas.longitude));
 
-const FormEndereco: React.FC<FormEnderecoProps> = ({ enderecoInicial, onEnderecoChange }) => {
+const FormEndereco: React.FC<FormEnderecoProps> = ({ enderecoInicial, onEnderecoChange, erros = {} }) => {
     const [endereco, setEndereco] = useState<EnderecoProps>(enderecoInicial);
     const [enderecoAnterior, setEnderecoAnterior] = useState<EnderecoProps>(enderecoInicial);
     const [statusCep, setStatusCep] = useState<StatusCep>(null);
@@ -116,6 +120,7 @@ const FormEndereco: React.FC<FormEnderecoProps> = ({ enderecoInicial, onEndereco
                     maxLength={15}
                     dica={statusCep ? undefined : 'Digite o CEP e o endereço aparece sozinho.'}
                     testID="campo-cep"
+                    erro={erros.cep}
                 />
                 {statusCep && (
                     <View style={styles.status} accessibilityLiveRegion="polite" testID="status-cep">
@@ -126,18 +131,13 @@ const FormEndereco: React.FC<FormEnderecoProps> = ({ enderecoInicial, onEndereco
                 )}
             </View>
 
-            <CampoSugestao rotulo="Estado" valor={endereco.estado} onChange={(value) => handleChange('estado', value)} placeholder="Digite o estado" campoApi="estado" campoLocal="endereco.estado" opcoes={UFS} dica="Ex.: PB" />
+            <CampoSugestao rotulo="Estado" erro={erros.estado} valor={endereco.estado} onChange={(value) => handleChange('estado', value)} placeholder="Digite o estado" campoApi="estado" campoLocal="endereco.estado" opcoes={UFS} dica="Ex.: PB" />
 
-            <CampoSugestao rotulo="Cidade" valor={endereco.cidade} onChange={(value) => handleChange('cidade', value)} placeholder="Digite a cidade" campoApi="cidade" campoLocal="endereco.cidade" />
+            <CampoSugestao rotulo="Cidade" erro={erros.cidade} valor={endereco.cidade} onChange={(value) => handleChange('cidade', value)} placeholder="Digite a cidade" campoApi="cidade" campoLocal="endereco.cidade" />
 
-            <CampoSugestao rotulo="Bairro" valor={endereco.bairro} onChange={(value) => handleChange('bairro', value)} placeholder="Digite o bairro" campoApi="bairro" campoLocal="endereco.bairro" dica="Na zona rural, pode ser o nome do sítio ou comunidade." />
+            <CampoSugestao rotulo="Bairro" erro={erros.bairro} valor={endereco.bairro} onChange={(value) => handleChange('bairro', value)} placeholder="Digite o bairro" campoApi="bairro" campoLocal="endereco.bairro" dica="Na zona rural, pode ser o nome do sítio ou comunidade." />
 
-            <Input
-                label="Rua"
-                value={endereco.rua}
-                onChangeText={(value) => handleChange('rua', value)}
-                placeholder="Digite a rua"
-            />
+            <CampoSugestao rotulo="Rua" erro={erros.rua} valor={endereco.rua} onChange={(value) => handleChange('rua', value)} placeholder="Digite a rua" campoLocal="endereco.rua" />
 
             <Input
                 label="Número"
@@ -148,7 +148,7 @@ const FormEndereco: React.FC<FormEnderecoProps> = ({ enderecoInicial, onEndereco
                 maxLength={10}
             />
 
-            <CampoSugestao rotulo="Propriedade" valor={endereco.propriedade} onChange={(value) => handleChange('propriedade', value)} placeholder="Digite a propriedade" campoApi="nomeDaPropriedade" campoLocal="endereco.propriedade" dica="Nome do sítio ou fazenda" />
+            <CampoSugestao rotulo="Propriedade" erro={erros.propriedade} valor={endereco.propriedade} onChange={(value) => handleChange('propriedade', value)} placeholder="Digite a propriedade" campoApi="nomeDaPropriedade" campoLocal="endereco.propriedade" dica="Nome do sítio ou fazenda" />
 
             <Input
                 label="Complemento"

@@ -14,7 +14,9 @@ import cores from '@/constants/cores';
 import layout from '@/constants/layout';
 import { useAuth } from '@/hooks/useAuth';
 import { listarApiariosPorProdutor } from '@/services/apiarioService';
-import { atualizarColmeia, buscarColmeiaPorId } from '@/services/colmeiaService';
+import { atualizarColmeia, buscarColmeiaPorId, inativarColmeia, reativarColmeia } from '@/services/colmeiaService';
+import { colmeiaAtiva } from '@/services/situacao';
+import { SecaoSituacao } from '@/components/apiario/situacao';
 import type { ColmeiaAtualizadaDTO, TipoColmeia } from '@/types/apiario/colmeia';
 import { voltar } from '@/utils/navegacao';
 import { alerta, alertaSalvo, idDoSeletor } from '@/utils/alerta';
@@ -24,11 +26,6 @@ const tipoOptions = [
   { label: 'Madeira', value: 'MADEIRA' },
   { label: 'Concreto', value: 'CONCRETO' },
   { label: 'Poliestireno', value: 'POLIESTIRENO' },
-];
-
-const ativoOptions = [
-  { label: 'Sim', value: 'sim' },
-  { label: 'Não', value: 'nao' },
 ];
 
 // Rota: /apiario/colmeia/editar?id=<colmeiaId>[&apiarioId=<apiarioId>]
@@ -44,7 +41,7 @@ export default function EditarColmeia() {
   const [nomeApiario, setNomeApiario] = useState('');
   const [identificador, setIdentificador] = useState('');
   const [tipo, setTipo] = useState('');
-  const [ativo, setAtivo] = useState('sim');
+  const [ativa, setAtiva] = useState(true);
   const [observacoes, setObservacoes] = useState('');
   const [detalhesDaLocalizacao, setDetalhesDaLocalizacao] = useState('');
   const [latitude, setLatitude] = useState<number | undefined>();
@@ -69,7 +66,7 @@ export default function EditarColmeia() {
         setIdentificador(colmeia.identificador ?? '');
         setNomeApiario(colmeia.nomeApiario ?? '');
         setTipo(colmeia.tipo ?? '');
-        setAtivo(colmeia.ativa === false || colmeia.statusColmeia === 'INATIVO' ? 'nao' : 'sim');
+        setAtiva(colmeiaAtiva(colmeia));
         setObservacoes(colmeia.observacoes ?? '');
         setDetalhesDaLocalizacao(colmeia.detalhesDaLocalizacao ?? '');
         setLatitude(colmeia.latitude ?? undefined);
@@ -112,7 +109,6 @@ export default function EditarColmeia() {
       const dto: ColmeiaAtualizadaDTO = {
         identificador,
         tipo: (tipo || undefined) as TipoColmeia | undefined,
-        ativa: ativo === 'sim',
         observacoes,
         detalhesDaLocalizacao,
         caminhoDaFoto: foto,
@@ -121,6 +117,7 @@ export default function EditarColmeia() {
       };
       const salvo = await atualizarColmeia(user.id, apiarioId, colmeiaId, dto);
       registrarHistorico('colmeia.localizacao', detalhesDaLocalizacao);
+      registrarHistorico('colmeia.observacoes', observacoes);
       alertaSalvo(salvo, 'Colmeia atualizada com sucesso!');
       voltar(router);
     } catch (error) {
@@ -150,9 +147,6 @@ export default function EditarColmeia() {
         <View style={{ zIndex: 20 }}>
           <Selector label="Tipo" options={tipoOptions} value={tipo} onSelect={setTipo} placeholder="Selecione o tipo" iconName="beehiveOutline" />
         </View>
-        <View style={{ zIndex: 10 }}>
-          <Selector label="Ativo" options={ativoOptions} value={ativo} onSelect={setAtivo} placeholder="Selecione" />
-        </View>
       </View>
 
       <View style={[styles.secao, { zIndex: 1 }]}>
@@ -170,13 +164,13 @@ export default function EditarColmeia() {
         <Subtexto>Dados Adicionais</Subtexto>
         <Text style={styles.labelFoto}>Foto</Text>
         <ImagemPicker valorInicial={foto} onImagePicked={(uri) => setFoto(uri ?? undefined)} />
-        <Input
-          label="Observações:"
-          placeholder="---"
-          value={observacoes}
-          onChangeText={setObservacoes}
-          multiline={true}
-          style={styles.inputObservacoes}
+        <CampoSugestao
+          rotulo="Observações"
+          placeholder="O que vale anotar sobre a colmeia?"
+          valor={observacoes}
+          onChange={setObservacoes}
+          campoLocal="colmeia.observacoes"
+          multiline
         />
       </View>
 
@@ -186,6 +180,16 @@ export default function EditarColmeia() {
         cor="primaria"
         style={styles.buttonFinal}
       />
+
+      {!!user?.id && !!apiarioId && (
+        <SecaoSituacao
+          tipo="colmeia"
+          ativo={ativa}
+          inativar={() => inativarColmeia(user.id, apiarioId, String(colmeiaId))}
+          reativar={() => reativarColmeia(user.id, apiarioId, String(colmeiaId))}
+          onAlterado={setAtiva}
+        />
+      )}
     </ScrollView>
   );
 }
@@ -194,7 +198,7 @@ export default function EditarColmeia() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: cores.cores.base[10],
+    backgroundColor: cores.fundo,
   },
   contentContainer: {
     padding: layout.espacamento.amigavel,

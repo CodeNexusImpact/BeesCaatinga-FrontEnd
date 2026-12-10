@@ -38,7 +38,7 @@ const Botao: React.FC<BotaoProps> = ({
       ? cores.secundaria
       : cor === 'terciaria'
       ? cores.perigo
-      : cores.branco;
+      : cores.superficie; // 'branca': superfície do tema (branco no claro, #221E1B no escuro) — 7,4:1 com o texto no escuro
   const textColor =
     cor === 'primaria' ? cores.textoSobrePrimaria : cor === 'branca' || outline ? cores.secundaria : cores.textoSobreSecundaria;
 

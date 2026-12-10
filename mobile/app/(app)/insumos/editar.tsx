@@ -22,6 +22,9 @@ const isoParaBr = (iso?: string | null) => {
     return d && m && a ? `${d}/${m}/${a}` : iso;
 };
 
+// T-017: null (ou o antigo "Não informado" gravado pelo backend) vira campo vazio na edição.
+const paraEdicao = (v?: string | null) => (v && v.trim() && v.trim() !== 'Não informado' ? v : '');
+
 export default function EditarInsumo() {
     const router = useRouter();
     const { id } = useLocalSearchParams<{ id: string }>();
@@ -42,13 +45,23 @@ export default function EditarInsumo() {
     const [semValidade, setSemValidade] = useState(false);
     const [statusInsumo, setStatusInsumo] = useState('DISPONIVEL');
     const [observacoes, setObservacoes] = useState('');
+    // Depois da 1ª tentativa de salvar, os erros acompanham o preenchimento.
+    const [tentouSalvar, setTentouSalvar] = useState(false);
+    const erros = {
+      nome: tentouSalvar && !nome.trim() ? 'Campo obrigatório.' : undefined,
+      quantidade: tentouSalvar && !quantidade ? 'Informe a quantidade.' : undefined,
+      tipo: tentouSalvar && !tipoInsumo ? 'Escolha o tipo.' : undefined,
+    };
 
-    const tipoInsumoOptions = [
+    const tiposFixos = [
         { label: 'Alimentação', value: 'Alimentação' },
         { label: 'Medicamento', value: 'Medicamento' },
         { label: 'Equipamento', value: 'Equipamento' },
         { label: 'Outro', value: 'Outro' },
     ];
+    // Tipo salvo fora da lista (dado antigo ou criado pela API) continua visível e selecionado.
+    const tipoInsumoOptions =
+        tipoInsumo && !tiposFixos.some((o) => o.value === tipoInsumo) ? [{ label: tipoInsumo, value: tipoInsumo }, ...tiposFixos] : tiposFixos;
 
     const unidadeMedidaOptions = [
         { label: 'Kg', value: 'KILOGRAMA' },
@@ -72,14 +85,14 @@ export default function EditarInsumo() {
             .then((data) => {
                 if (!ativo) return;
                 setDataInsumo(isoParaBr(data.dataEntrada));
-                setNome(data.nome || '');
-                setTipoInsumo(data.tipo || '');
+                setNome(paraEdicao(data.nome));
+                setTipoInsumo(paraEdicao(data.tipo));
                 setQuantidade(data.quantidade?.toString() || '');
                 setUnidadeMedida(data.unidadeMedida || '');
                 setDataValidade(isoParaBr(data.dataValidade));
                 setSemValidade(!data.dataValidade);
                 setStatusInsumo(data.statusInsumo || 'DISPONIVEL');
-                setObservacoes(data.observacoes || '');
+                setObservacoes(paraEdicao(data.observacoes));
             })
             .catch((error) => {
                 if (!ativo) return;
@@ -96,8 +109,9 @@ export default function EditarInsumo() {
     const handleSalvar = async () => {
         if (isSaving || !user?.id) return;
 
-        if (!nome || !quantidade || !tipoInsumo) {
-            alerta('Erro', 'Preencha os campos obrigatórios (*)');
+        if (!nome.trim() || !quantidade || !tipoInsumo) {
+            setTentouSalvar(true);
+            alerta('Faltam dados', 'Preencha os campos marcados em vermelho.');
             return;
         }
 
@@ -150,18 +164,20 @@ export default function EditarInsumo() {
             />
 
             <View style={{ zIndex: 40 }}>
-                <CampoSugestao rotulo="Nome do insumo*" valor={nome} onChange={setNome} placeholder="Ex: Cera Alveolada" campoApi="nomeInsumo" campoLocal="insumo.nome" />
+                <CampoSugestao rotulo="Nome do insumo*" valor={nome} onChange={setNome} placeholder="Ex: Cera Alveolada" campoApi="nomeInsumo" campoLocal="insumo.nome" erro={erros.nome} />
             </View>
 
             <View style={[styles.row, { zIndex: 30 }]}>
-                <Input
-                    label="Quantidade*"
-                    value={quantidade}
-                    onChangeText={(t) => setQuantidade(t.replace(/[^0-9.,]/g, ''))}
-                    keyboardType="decimal-pad"
-                    style={styles.inputMetade}
-                    placeholder="0.00"
-                />
+                <View style={styles.inputMetade}>
+                  <Input
+                      label="Quantidade*"
+                      erro={erros.quantidade}
+                      value={quantidade}
+                      onChangeText={(t) => setQuantidade(t.replace(/[^0-9.,]/g, ''))}
+                      keyboardType="decimal-pad"
+                      placeholder="0,00"
+                  />
+                </View>
                 <View style={styles.inputMetade}>
                     <Selector
                         label="Unidade"
@@ -176,6 +192,7 @@ export default function EditarInsumo() {
                 <View style={styles.inputMetade}>
                     <Selector
                         label="Tipo de Insumo*"
+                        erro={erros.tipo}
                         options={tipoInsumoOptions}
                         value={tipoInsumo}
                         onSelect={setTipoInsumo}

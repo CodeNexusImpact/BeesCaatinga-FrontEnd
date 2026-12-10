@@ -101,3 +101,50 @@ export function filtrarSugestoes(candidatos: (string | null | undefined)[], text
     .slice(0, limite)
     .map(([k]) => original.get(k)!);
 }
+
+/** Remove um valor do histórico local do campo (comparação sem acento/maiúsculas). Retorna a lista nova. */
+export async function removerDoHistorico(campo: string, valor: string): Promise<string[]> {
+  const k = chave(PREFIXO_HIST, campo);
+  if (!k) return [];
+  const alvo = semAcento(String(valor ?? '').trim());
+  const lista = (await lerHistorico(campo)).filter((v) => semAcento(v.trim()) !== alvo);
+  await AsyncStorage.setItem(k, JSON.stringify(lista)).catch(() => {});
+  return lista;
+}
+
+/** De onde vem cada opção do combobox (ordem de prioridade). */
+export type OrigemOpcao = 'salva' | 'cadastrada' | 'comum';
+export interface OpcaoSugestao {
+  valor: string;
+  origem: OrigemOpcao;
+}
+
+/**
+ * Junta as opções sem repetir (ignora acentos/maiúsculas), nesta ordem: salvas pelo produtor
+ * neste aparelho, já cadastradas no servidor, listas fixas. Com `texto`, filtra pelo trecho
+ * digitado; `ocultarIgual` tira a opção idêntica ao texto (não faz sentido sugerir o que já está escrito).
+ */
+export function montarOpcoes(
+  fontes: { salvas?: (string | null | undefined)[]; cadastradas?: (string | null | undefined)[]; comuns?: (string | null | undefined)[] },
+  texto = '',
+  { limite, ocultarIgual = false }: { limite?: number; ocultarIgual?: boolean } = {},
+): OpcaoSugestao[] {
+  const vistos = new Set<string>();
+  const saida: OpcaoSugestao[] = [];
+  const t = semAcento(texto.trim());
+  const add = (lista: (string | null | undefined)[] | undefined, origem: OrigemOpcao) =>
+    (lista ?? []).forEach((c) => {
+      const v = String(c ?? '').trim();
+      if (!v) return;
+      const k = semAcento(v);
+      if (vistos.has(k)) return;
+      vistos.add(k);
+      if (t && !k.includes(t)) return;
+      if (ocultarIgual && k === t) return;
+      saida.push({ valor: v, origem });
+    });
+  add(fontes.salvas, 'salva');
+  add(fontes.cadastradas, 'cadastrada');
+  add(fontes.comuns, 'comum');
+  return limite ? saida.slice(0, limite) : saida;
+}

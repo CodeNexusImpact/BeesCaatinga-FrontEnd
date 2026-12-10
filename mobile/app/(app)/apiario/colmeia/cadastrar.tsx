@@ -23,6 +23,7 @@ import Selector from '@/components/formulario/selector';
 import Subtexto from '@/components/subTexto';
 import { useAuth } from '@/hooks/useAuth';
 import { listarApiariosPorProdutor } from '@/services/apiarioService';
+import { apiarioAtivo } from '@/services/situacao';
 import { cadastrarColmeia } from '@/services/colmeiaService';
 
 // Constantes
@@ -42,10 +43,17 @@ export default function Cadastrar() {
     const [detalhesDaLocalizacao, setDetalhesDaLocalizacao] = useState('');
     const [apiario, setApiario] = useState('');
     const [tipo, setTipo] = useState('');
-    const [ativo, setAtivo] = useState('sim');
     const [observacoes, setObservacoes] = useState('');
     const [loading, setLoading] = useState(false);
     const [foto, setFoto] = useState(''); // Armazena a URL da imagem upada
+    // Depois da 1ª tentativa de salvar, os erros acompanham o preenchimento.
+    const [tentouSalvar, setTentouSalvar] = useState(false);
+    const erros = {
+        identificador: tentouSalvar && !identificador.trim() ? 'Campo obrigatório.' : undefined,
+        apiario: tentouSalvar && !apiario ? 'Escolha o apiário.' : undefined,
+        tipo: tentouSalvar && !tipo ? 'Escolha o tipo.' : undefined,
+        local: tentouSalvar && !coordenadas ? 'Registre a localização ("Usar localização atual").' : undefined,
+    };
 
     // Opções dinâmicas
     const [apiarioOptions, setApiarioOptions] = useState<{label: string, value: string}[]>([]);
@@ -58,7 +66,8 @@ export default function Cadastrar() {
         try {
             const data = await listarApiariosPorProdutor(userId);
             if (Array.isArray(data)) {
-                const options = data.map(a => ({ 
+                // Apiário inativo não recebe novas colmeias (D-001).
+                const options = data.filter(apiarioAtivo).map(a => ({ 
                     label: a.nome || `Apiário ${a.id}`, 
                     value: a.id.toString() 
                 }));
@@ -76,12 +85,9 @@ export default function Cadastrar() {
     );
 
     const handleSubmit = async () => {
-        if (!identificador || !apiario || !tipo || !userId) {
-            alerta('Erro', 'Por favor, selecione um apiário válido e preencha os campos obrigatórios.');
-            return;
-        }
-        if (!coordenadas) {
-            alerta('Erro', 'Registre a localização da colmeia ("Usar localização atual").');
+        if (!identificador.trim() || !apiario || !tipo || !coordenadas || !userId) {
+            setTentouSalvar(true);
+            alerta('Faltam dados', 'Preencha os campos marcados em vermelho.');
             return;
         }
 
@@ -91,7 +97,7 @@ export default function Cadastrar() {
                 identificador,
                 apiario_id: idDoSeletor(apiario),
                 tipo: tipo.toUpperCase(),
-                ativa: ativo === 'sim',
+                ativa: true, // nasce ativa; inativar é pela tela de edição (D-001)
                 observacoes,
                 latitude: coordenadas.latitude,
                 longitude: coordenadas.longitude,
@@ -101,6 +107,7 @@ export default function Cadastrar() {
 
             const salvo = await cadastrarColmeia(userId, apiario, payload, apiarioOptions.find((a: any) => a.value === apiario)?.label);
             registrarHistorico('colmeia.localizacao', detalhesDaLocalizacao);
+            registrarHistorico('colmeia.observacoes', observacoes);
             alertaSalvo(salvo, 'Colmeia cadastrada com sucesso!');
             voltar(router);
         } catch (error) {
@@ -155,6 +162,7 @@ export default function Cadastrar() {
                         value={identificador}
                         onChangeText={setIdentificador}
                         iconName="tag"
+                        erro={erros.identificador}
                     />
 
 
@@ -166,6 +174,7 @@ export default function Cadastrar() {
                             placeholder="Selecione o Apiário"
                             iconName="home"
                             value={apiario}
+                            erro={erros.apiario}
                         />
                     </View>
 
@@ -177,27 +186,19 @@ export default function Cadastrar() {
                             placeholder="Selecione o tipo"
                             iconName="beehiveOutline"
                             value={tipo}
+                            erro={erros.tipo}
                         />
                     </View>
 
-                    <View style={{ zIndex: 10 }}>
-                        <Selector
-                            label="Ativo:"
-                            options={[{ label: 'Sim', value: 'sim' }, { label: 'Não', value: 'nao' }]}
-                            onSelect={setAtivo}
-                            placeholder="Está ativa?"
-                            value={ativo}
-                        />
-                    </View>
                 </View>
 
                 {/* SEÇÃO LOCALIZAÇÃO */}
                 <View style={[styles.secao, { zIndex: 1, marginTop: 10 }]}>
                     <Subtexto>Localização</Subtexto>
-                    <Text style={{ color: cores.texto }}>
+                    <Text style={{ color: erros.local ? cores.perigo : cores.texto, fontWeight: erros.local ? '600' : 'normal' }} accessibilityLiveRegion="polite">
                         {coordenadas
                             ? `Localização: ${coordenadas.latitude.toFixed(5)}, ${coordenadas.longitude.toFixed(5)}`
-                            : 'Localização não registrada'}
+                            : erros.local ?? 'Localização não registrada'}
                     </Text>
                     <Botao title="📍 Usar localização atual" onPress={usarLocalizacaoAtual} cor="secundaria" />
                     <CampoSugestao
@@ -212,7 +213,7 @@ export default function Cadastrar() {
                 {/* SEÇÃO DADOS ADICIONAIS */}
                 <View style={[styles.secao, { zIndex: 0 }]}>
                     <Subtexto>Dados Adicionais</Subtexto>
-                    <View style={[styles.secao, { flex: 1,flexDirection: RN.Dimensions.get('window').width > 600 ? 'row' : 'column' , justifyContent: 'space-between', width: '100%'}]}>
+                    <View style={[styles.secao, { width: '100%' }]}>
                     <Input
                         label='Foto da colmeia (opcional)'
                         useImagePicker={true}
@@ -220,13 +221,13 @@ export default function Cadastrar() {
                             setFoto(uri || '');
                         }}
                     />
-                    <Input
-                        label="Observações:"
-                        placeholder="---"
-                        value={observacoes}
-                        onChangeText={setObservacoes}
-                        multiline={true}
-                        style={styles.inputObservacoes}
+                    <CampoSugestao
+                        rotulo="Observações"
+                        placeholder="O que vale anotar sobre a colmeia?"
+                        valor={observacoes}
+                        onChange={setObservacoes}
+                        campoLocal="colmeia.observacoes"
+                        multiline
                     />
                     </View>
                 </View>
@@ -238,13 +239,13 @@ export default function Cadastrar() {
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: cores.cores.base[10] },
+    container: { flex: 1, backgroundColor: cores.fundo },
     contentContainer: {
         padding: layout.espacamento.amigavel,
         gap: layout.espacamento.colega,
         flexGrow: 1
     },
-    secao: { flex: 1, height: 'auto', gap: layout.espacamento.amigavel },
+    secao: { gap: layout.espacamento.amigavel },
     mapaPlaceholder: {
         height: 220,
         backgroundColor: cores.bordaSuave,

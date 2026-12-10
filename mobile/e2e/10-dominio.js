@@ -27,7 +27,7 @@ secao('apiario', async (page, h, ctx) => {
   const m = /Coordenadas: (-?\d+\.\d+), (-?\d+\.\d+)/.exec(await h.texto());
   D.localMapa = m ? { lat: Number(m[1]), lng: Number(m[2]) } : null;
   registrar('apiario', 'clique no mapa define a localização', !!m && !(perto(m[1], -7.0247) && perto(m[2], -37.2806)), m ? m[0] : 'sem coordenadas');
-  await h.preencher('Digite o CEP', '58700000');
+  await h.preencher('Ex.: 58051-900', '58700000');
   await h.preencher('Digite a rua', 'Rua do Mel');
   await h.preencher('Digite o número', '123');
   await h.preencher('Digite o bairro', 'Centro');
@@ -80,7 +80,7 @@ secao('colmeia', async (page, h, ctx) => {
   await h.selecionar('Selecione o tipo', 'Madeira');
   await h.clicar('📍 Usar localização atual');
   await h.preencher('Ex.: perto do açude', 'Sombra do juazeiro');
-  await h.preencher('---', 'Colmeia forte');
+  await h.preencher('O que vale anotar sobre a colmeia?', 'Colmeia forte');
   await h.foto('07-colmeia-cadastro');
   await page.getByText(/^Cadastrar/).last().click();
   await page.waitForTimeout(1500);
@@ -100,19 +100,26 @@ secao('colmeia', async (page, h, ctx) => {
   registrar('colmeia', 'lista abre a edição da colmeia', await h.aguardarUrl(/colmeia\/editar/));
   await page.waitForTimeout(1000);
   await h.selecionar('Madeira', 'Concreto');
-  await h.selecionar('Sim', 'Não');
-  await h.preencher('---', 'Inativada no teste');
+  await h.preencher('O que vale anotar sobre a colmeia?', 'Inativada no teste');
   await h.foto('08-colmeia-editar');
   await h.clicar('Salvar Alterações');
   await page.waitForTimeout(1200);
   let c2 = proximo((await api('GET', `/colmeias/produtor/${ctx.id}`, ctx.token)).dados, (x) => x.id === c.id);
-  conferir('colmeia-inativar', c2, { tipo: 'CONCRETO', ativa: false, statusColmeia: 'INATIVO', observacoes: 'Inativada no teste', identificador: D.colmeia });
+  conferir('colmeia-editar', c2, { tipo: 'CONCRETO', ativa: true, observacoes: 'Inativada no teste', identificador: D.colmeia });
 
-  // Reativar
+  // Inativar (D-001: não exclui) — botão + confirmação, PATCH /inativar
   await h.ir(`/apiario/colmeia/editar?id=${c.id}`);
   await page.waitForTimeout(1000);
-  await h.selecionar('Não', 'Sim');
-  await h.clicar('Salvar Alterações');
+  await h.clicar('Inativar'); // abre a confirmação
+  registrar('colmeia', 'confirmação explica que nada é apagado', (await h.texto()).includes('nada é apagado'));
+  await h.clicar('Inativar'); // confirma (botão do modal)
+  await page.waitForTimeout(1200);
+  c2 = proximo((await api('GET', `/colmeias/produtor/${ctx.id}`, ctx.token)).dados, (x) => x.id === c.id);
+  conferir('colmeia-inativar', c2, { ativa: false, statusColmeia: 'INATIVO' });
+  registrar('colmeia', 'tela mostra "Reativar" após inativar', (await page.getByText('Reativar', { exact: true }).count()) > 0);
+
+  // Reativar
+  await h.clicar('Reativar');
   await page.waitForTimeout(1200);
   c2 = proximo((await api('GET', `/colmeias/produtor/${ctx.id}`, ctx.token)).dados, (x) => x.id === c.id);
   conferir('colmeia-ativar', c2, { ativa: true, statusColmeia: 'SAUDAVEL' });
@@ -128,7 +135,7 @@ secao('vistoria', async (page, h, ctx) => {
   await h.selecionar('Saudável', 'Manutenção Necessária');
   // 0-4: pragas (Varroa, Formiga, Traça, Lagartixa, Outro) · 5-8: perdas (Alimentação, Veneno, Clima, Outro)
   for (let i = 0; i < 9; i++) await page.locator('input[type="checkbox"]').nth(i).click({ force: true });
-  await h.preencher('Observações (opcional):', 'Vistoria completa QA');
+  await h.preencher('O que você viu na colmeia?', 'Vistoria completa QA');
   await h.clicar('Usar minha localização atual');
   await page.waitForTimeout(1200);
   const marcados = await page.locator('input[type="checkbox"]:checked').count();
@@ -157,7 +164,7 @@ secao('vistoria', async (page, h, ctx) => {
   await h.selecionar('Manutenção Necessária', 'Agendar Colheita');
   await page.locator('input[type="checkbox"]').nth(0).click({ force: true }); // desmarca Varroa
   await page.locator('input[type="checkbox"]').nth(7).click({ force: true }); // desmarca Clima
-  await h.preencher('Observações (opcional):', 'Vistoria editada QA');
+  await h.preencher('O que você viu na colmeia?', 'Vistoria editada QA');
   await h.clicar('Salvar');
   await page.waitForTimeout(1500);
   const v2 = proximo((await api('GET', `/vistorias/${ctx.id}`, ctx.token)).dados, (x) => x.id === v.id);
@@ -189,7 +196,7 @@ secao('insumo', async (page, h, ctx) => {
   await page.waitForTimeout(1200);
   registrar('insumo', 'edição carrega o nome', (await page.getByPlaceholder('Ex: Cera Alveolada').inputValue()) === 'Cera Alveolada QA');
   await h.preencher('Ex: Cera Alveolada', 'Cera Editada QA');
-  await h.preencher('0.00', '20');
+  await h.preencher('0,00', '20');
   await h.selecionar('Kg', 'L');
   await h.selecionar('Disponível', 'Em Uso');
   await h.preencher('Detalhes adicionais...', 'Obs editada');

@@ -10,6 +10,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { cadastrarProducao } from '@/services/producaoService';
 import { listarApiariosPorProdutor } from '@/services/apiarioService';
 import { listarColmeiasPorApiario } from '@/services/colmeiaService';
+import { apiarioAtivo, colmeiaAtiva } from '@/services/situacao';
 import { useAuth } from '@/hooks/useAuth';
 import type { ProducaoCriadaDTO } from '@/types/producao';
 import { UnidadeMedida } from '@/types/insumos/Enums';
@@ -42,7 +43,8 @@ export default function CadastrarProducao() {
     Promise.all([listarApiariosPorProdutor(user.id), ultimaEscolha('apiario')])
       .then(([data, ultimo]) => {
         if (!ativo) return;
-        const opcoes = data.map((a) => ({ label: a.pendente ? `${a.nome} (pendente de envio)` : a.nome, value: String(a.id) }));
+        // Só ativos: apiário/colmeia inativo não recebe nova produção (D-001).
+        const opcoes = data.filter(apiarioAtivo).map((a) => ({ label: a.pendente ? `${a.nome} (pendente de envio)` : a.nome, value: String(a.id) }));
         setApiarioOptions(opcoes);
         if (ultimo && opcoes.some((o) => o.value === ultimo)) setApiario(ultimo); // lembra o último apiário usado
       })
@@ -56,7 +58,7 @@ export default function CadastrarProducao() {
     if (!apiario || !user?.id) return;
     let ativo = true;
     listarColmeiasPorApiario(user.id, apiario)
-      .then((data) => ativo && setColmeiaOptions(data.map((c: any) => ({ label: c.identificador || `Colmeia ${c.id}`, value: String(c.id) }))))
+      .then((data) => ativo && setColmeiaOptions(data.filter(colmeiaAtiva).map((c: any) => ({ label: c.identificador || `Colmeia ${c.id}`, value: String(c.id) }))))
       .catch(() => ativo && setColmeiaOptions([]));
     return () => {
       ativo = false;

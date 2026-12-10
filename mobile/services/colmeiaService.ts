@@ -1,5 +1,6 @@
 import api from './api';
 import { atualizarOuEnfileirar, criarOuEnfileirar, lerComCache } from './offline';
+import { exigirConexao } from './situacao';
 import type { ColmeiaRetornoDTO } from '@/types/apiario/colmeia';
 
 export const listarColmeiasPorApiario = async (produtorId: number | string, apiarioId: number | string): Promise<ColmeiaRetornoDTO[]> => {
@@ -51,13 +52,18 @@ export const cadastrarColmeia = async (produtorId: number | string, apiarioId: n
 export const atualizarColmeia = async (produtorId: number | string, apiarioId: number | string, colmeiaId: number | string, dados: any) =>
   atualizarOuEnfileirar('colmeia', `/colmeias/produtor/${produtorId}/apiario/${apiarioId}/colmeia/${colmeiaId}`, dados, `Edição da colmeia ${dados?.identificador ?? ''}`);
 
-export const deletarColmeia = async (produtorId: number | string, apiarioId: number | string, colmeiaId: number | string) => {
-  try {
-    await api.delete(`/colmeias/produtor/${produtorId}/apiario/${apiarioId}/colmeia/${colmeiaId}`);
-  } catch (error) {
-    console.error(`Erro ao deletar colmeia ${colmeiaId}:`, error);
-    throw error;
-  }
+/**
+ * D-001: colmeia não é excluída pelo app, só inativada (vistorias e produções ficam no histórico).
+ * Reativar dá 409 se o apiário estiver inativo. Precisa de internet (não entra na fila offline).
+ */
+export const inativarColmeia = async (produtorId: number | string, apiarioId: number | string, colmeiaId: number | string): Promise<ColmeiaRetornoDTO> => {
+  exigirConexao(colmeiaId, apiarioId);
+  return (await api.patch<ColmeiaRetornoDTO>(`/colmeias/produtor/${produtorId}/apiario/${apiarioId}/colmeia/${colmeiaId}/inativar`)).data;
+};
+
+export const reativarColmeia = async (produtorId: number | string, apiarioId: number | string, colmeiaId: number | string): Promise<ColmeiaRetornoDTO> => {
+  exigirConexao(colmeiaId, apiarioId);
+  return (await api.patch<ColmeiaRetornoDTO>(`/colmeias/produtor/${produtorId}/apiario/${apiarioId}/colmeia/${colmeiaId}/reativar`)).data;
 };
 
 export const listarColmeiasPorProdutor = async (produtorId: number | string): Promise<ColmeiaRetornoDTO[]> =>
@@ -71,5 +77,6 @@ export default {
   buscarColmeiaPorId,
   cadastrarColmeia,
   atualizarColmeia,
-  deletarColmeia,
+  inativarColmeia,
+  reativarColmeia,
 };

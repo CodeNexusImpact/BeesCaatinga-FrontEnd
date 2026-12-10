@@ -13,6 +13,7 @@ import SeletorLocalizacao, { Coordenada } from '@/components/mapa/seletorLocaliz
 import { cadastrarVistoria } from '@/services/vistoriaService';
 import { listarApiariosPorProdutor } from '@/services/apiarioService';
 import { listarColmeiasPorApiario } from '@/services/colmeiaService';
+import { apiarioAtivo, colmeiaAtiva } from '@/services/situacao';
 import ModalSucesso from '@/components/notificacao/modalSucesso';
 import { maskDate } from '@/utils/masks';
 import { useAuth } from '@/hooks/useAuth';
@@ -54,6 +55,13 @@ export default function CadastrarVistoria() {
   const [observacoes, setObservacoes] = useState('');
   const [loading, setLoading] = useState(false);
   const [modalSucessoVisivel, setModalSucessoVisivel] = useState(false);
+  // Depois da 1ª tentativa de salvar, os erros acompanham o preenchimento.
+  const [tentouSalvar, setTentouSalvar] = useState(false);
+  const erros = {
+    data: tentouSalvar && dataVistoria.length !== 10 ? 'Informe a data no formato dd/mm/aaaa.' : undefined,
+    apiario: tentouSalvar && !apiario ? 'Escolha o apiário.' : undefined,
+    colmeia: tentouSalvar && !colmeia ? 'Escolha a colmeia.' : undefined,
+  };
 
   // Opções dinâmicas
   const [apiarioOptions, setApiarioOptions] = useState<{label: string, value: string}[]>([]);
@@ -64,7 +72,8 @@ export default function CadastrarVistoria() {
         if (!user?.id) return;
         try {
             const data = await listarApiariosPorProdutor(user.id);
-            setApiarioOptions(data.map(a => ({ label: a.nome, value: a.id.toString() })));
+            // Só ativos: colmeia/apiário inativo não recebe nova vistoria (D-001).
+            setApiarioOptions(data.filter(apiarioAtivo).map(a => ({ label: a.nome, value: a.id.toString() })));
         } catch (e) {
             console.error('Erro ao buscar apiários:', e);
         }
@@ -80,7 +89,7 @@ export default function CadastrarVistoria() {
         };
         try {
             const data = await listarColmeiasPorApiario(user.id, apiario);
-            setColmeiaOptions(data.map((c: any) => ({ label: c.identificador || `Colmeia ${c.id}`, value: c.id.toString() })));
+            setColmeiaOptions(data.filter(colmeiaAtiva).map((c: any) => ({ label: c.identificador || `Colmeia ${c.id}`, value: c.id.toString() })));
         } catch (e) {
             console.error('Erro ao buscar colmeias:', e);
         }
@@ -112,12 +121,9 @@ export default function CadastrarVistoria() {
   ];
 
   const handleSalvar = async () => {
-    if (!apiario || !colmeia || !user?.id) {
-      alerta('Erro', 'Por favor, preencha todos os campos obrigatórios.');
-      return;
-    }
-    if (dataVistoria.length !== 10) {
-      alerta('Erro', 'Informe a data da vistoria no formato dd/mm/aaaa.');
+    if (!apiario || !colmeia || dataVistoria.length !== 10 || !user?.id) {
+      setTentouSalvar(true);
+      alerta('Faltam dados', 'Preencha os campos marcados em vermelho.');
       return;
     }
 
@@ -175,6 +181,7 @@ export default function CadastrarVistoria() {
         placeholder="dd/mm/aaaa"
         maxLength={10}
         iconName="calendar"
+        erro={erros.data}
       />
 
       <Selector
@@ -184,6 +191,7 @@ export default function CadastrarVistoria() {
         placeholder="Selecione"
         iconName="home"
         value={apiario}
+        erro={erros.apiario}
       />
 
       <Selector
@@ -193,6 +201,7 @@ export default function CadastrarVistoria() {
         placeholder="Selecione"
         iconName="beehiveOutline"
         value={colmeia}
+        erro={erros.colmeia}
       />
 
       <Selector

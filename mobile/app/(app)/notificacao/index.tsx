@@ -34,12 +34,12 @@ async function buscarAvisos(produtorId: number): Promise<Aviso[]> {
   insumos.forEach((i) => {
     if (i.dataValidade) {
       const dias = Math.ceil((new Date(`${i.dataValidade}T00:00:00`).getTime() - hoje) / DIA);
-      if (dias < 0) avisos.push({ id: `iv-${i.id}`, titulo: 'Insumo vencido', mensagem: `${i.nome} venceu em ${isoParaBr(i.dataValidade)}.`, rota: `/insumos/${i.id}`, prioridade: 0 });
+      if (dias < 0) avisos.push({ id: `iv-${i.id}`, titulo: 'Insumo vencido', mensagem: `${i.nome || 'Insumo sem nome'} venceu em ${isoParaBr(i.dataValidade)}.`, rota: `/insumos/${i.id}`, prioridade: 0 });
       else if (dias <= 30)
-        avisos.push({ id: `ip-${i.id}`, titulo: 'Insumo perto de vencer', mensagem: `${i.nome} vence em ${dias} dia(s) (${isoParaBr(i.dataValidade)}).`, rota: `/insumos/${i.id}`, prioridade: 1 });
+        avisos.push({ id: `ip-${i.id}`, titulo: 'Insumo perto de vencer', mensagem: `${i.nome || 'Insumo sem nome'} vence em ${dias} dia(s) (${isoParaBr(i.dataValidade)}).`, rota: `/insumos/${i.id}`, prioridade: 1 });
     }
     if (i.statusInsumo === 'ESTOQUE_BAIXO')
-      avisos.push({ id: `ie-${i.id}`, titulo: 'Estoque baixo', mensagem: `${i.nome} está com estoque baixo.`, rota: `/insumos/${i.id}`, prioridade: 1 });
+      avisos.push({ id: `ie-${i.id}`, titulo: 'Estoque baixo', mensagem: `${i.nome || 'Insumo sem nome'} está com estoque baixo.`, rota: `/insumos/${i.id}`, prioridade: 1 });
   });
 
   (Array.isArray(colmeias) ? colmeias : []).forEach((c: any) => {

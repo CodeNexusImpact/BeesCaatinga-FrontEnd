@@ -13,6 +13,7 @@ import layout from '@/constants/layout';
 import { useAuth } from '@/hooks/useAuth';
 import { listarApiariosPorProdutor } from '@/services/apiarioService';
 import { listarColmeiasPorApiario } from '@/services/colmeiaService';
+import { apiarioAtivo, colmeiaAtiva, filtrarParaSeletor, rotuloSituacao } from '@/services/situacao';
 import { getProducoes } from '@/services/producaoService';
 import { atualizarLote, cadastrarLote, idsColmeiasDoLote, listarLotesDetalhado } from '@/services/loteService';
 import { isoParaBr } from '@/utils/datas';
@@ -127,6 +128,9 @@ export default function CadastrarLoteMel() {
   }, [editando, loteId, produtorId]);
 
   const apiario = apiarios.find((a) => String(a.id) === apiarioId);
+  // D-001: só ativos; o que já está escolhido no lote continua visível mesmo inativo.
+  const opcoesApiario = filtrarParaSeletor(apiarios, apiarioAtivo, (a) => String(a.id), apiarioId).map((a) => ({ label: rotuloSituacao(a.nome, apiarioAtivo(a)), value: String(a.id) }));
+  const colmeiasVisiveis = colmeias.filter((c) => colmeiaAtiva(c) || colmeiasMarcadas.includes(c.id));
 
   const escolherApiario = async (id: string) => {
     setApiarioId(id);
@@ -219,10 +223,10 @@ export default function CadastrarLoteMel() {
       <View style={{ zIndex: 30 }}>
         <Selector
           label="Apiário de origem"
-          options={apiarios.map((a) => ({ label: a.nome, value: String(a.id) }))}
+          options={opcoesApiario}
           onSelect={escolherApiario}
           value={apiarioId}
-          placeholder={apiarios.length ? 'Selecione o apiário' : 'Nenhum apiário cadastrado ainda'}
+          placeholder={opcoesApiario.length ? 'Selecione o apiário' : 'Nenhum apiário ativo'}
           iconName="beehiveOutline"
         />
       </View>
@@ -233,13 +237,13 @@ export default function CadastrarLoteMel() {
           <Text style={styles.dica}>Marque as colmeias de onde saiu o mel. Deixe sem marcar se o lote reúne todo o apiário.</Text>
           {carregandoColmeias ? (
             <Text style={styles.dica}>Carregando colmeias...</Text>
-          ) : colmeias.length === 0 ? (
-            <Text style={styles.dica}>Este apiário ainda não tem colmeias cadastradas.</Text>
+          ) : colmeiasVisiveis.length === 0 ? (
+            <Text style={styles.dica}>Este apiário não tem colmeias ativas.</Text>
           ) : (
-            colmeias.map((c) => (
+            colmeiasVisiveis.map((c) => (
               <TouchableOpacity key={c.id} style={styles.linhaColmeia} onPress={() => alternarColmeia(c.id)} role="checkbox" aria-checked={colmeiasMarcadas.includes(c.id)} accessibilityLabel={`Colmeia ${c.identificador}`} testID={`colmeia-${c.id}`}>
                 <Checkbox value={colmeiasMarcadas.includes(c.id)} onValueChange={() => alternarColmeia(c.id)} color={colmeiasMarcadas.includes(c.id) ? cores.primaria : undefined} />
-                <Text style={styles.nomeColmeia}>{c.identificador}</Text>
+                <Text style={styles.nomeColmeia}>{rotuloSituacao(c.identificador, colmeiaAtiva(c), true)}</Text>
                 <Text style={styles.dica}>{kgPorColmeia.get(c.id) ? formatarKgL(kgPorColmeia.get(c.id)!) : 'sem produção'}</Text>
               </TouchableOpacity>
             ))

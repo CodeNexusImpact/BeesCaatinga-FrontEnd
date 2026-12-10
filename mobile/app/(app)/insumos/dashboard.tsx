@@ -42,7 +42,7 @@ export default function DashboardInsumos() {
         dados={agrupar(insumos, (i) => i.statusInsumo).map((p) => ({ ...p, cor: CORES_STATUS[p.rotulo], rotulo: rotuloEnum(p.rotulo) }))}
         casas={0}
       />
-      <GraficoBarras titulo="Insumos por tipo" dados={agrupar(insumos, (i) => i.tipo)} casas={0} />
+      <GraficoBarras titulo="Insumos por tipo" dados={agrupar(insumos, (i) => i.tipo ?? '')} casas={0} />
       <GraficoBarras
         titulo="Validade"
         dados={agrupar(insumos, (i) => situacaoValidade(i)).map((p) => ({ ...p, cor: CORES_VALIDADE[p.rotulo] }))}

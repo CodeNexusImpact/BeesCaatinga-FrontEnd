@@ -60,8 +60,13 @@ secao('recuperacao', async (page, h, ctx) => {
   await page.waitForTimeout(2000);
   registrar('recuperacao-simulada', '204 → volta ao login com e-mail preenchido', /\/login/.test(page.url()) && (await page.getByPlaceholder('E-mail').inputValue()) === ctx.email, page.url());
   registrar('recuperacao-simulada', 'corpo { email, codigo, novaSenha }', corpos.redefinir?.codigo === '123456' && corpos.redefinir?.novaSenha === 'Mel@2026x' && corpos.redefinir?.email === ctx.email);
-  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  // Remove só as simulações desta seção (não as interceptações do ambiente, ex.: ponte de CORS).
+  for (const rota of ['recuperacao-disponivel', 'recuperar-senha', 'redefinir-senha']) await page.unroute(`${API}/auth/${rota}`);
   if (!disponivel) return;
+
+  // O caminho simulado termina no login: volta à tela de recuperação antes do fluxo real.
+  await h.ir('/redefinirSenha');
+  await page.waitForTimeout(1500);
 
   // Passo 1: e-mail inválido
   await h.preencher('E-mail', 'maria-sem-arroba');

@@ -18,6 +18,8 @@ interface SelectorProps {
     iconName?: string;
     style?: any;
     value?: string; 
+    /** Mensagem de erro exibida abaixo do campo. */
+    erro?: string | null;
 }
 
 const Selector: React.FC<SelectorProps> = ({
@@ -28,6 +30,7 @@ const Selector: React.FC<SelectorProps> = ({
     iconName,
     style,
     value, 
+    erro,
 }) => {
     const [isOpen, setIsOpen] = useState(false);
 
@@ -52,7 +55,7 @@ const Selector: React.FC<SelectorProps> = ({
     return (
         <View style={[styles.campo, { zIndex: isOpen ? 1000 : 1 }]}>
             {textoRotulo && <Text style={[styles.label, Typography.Negrito]}>{textoRotulo}</Text>}
-            <View style={[styles.container, style]}>
+            <View style={[styles.container, style, !!erro && styles.containerErro]}>
                 {iconName && (
                     <View style={{ marginRight: layout.espacamento.texto }}>
                         <Icon name={iconName} color={cores.secundaria}/>
@@ -94,6 +97,7 @@ const Selector: React.FC<SelectorProps> = ({
                     </View>
                 )}
             </View>
+            {!!erro && <Text style={styles.erro} accessibilityLiveRegion="polite">{erro}</Text>}
         </View>
     );
 };
@@ -116,6 +120,15 @@ const styles = StyleSheet.create({
         backgroundColor: cores.branco,
         borderColor: cores.borda,
         position: 'relative',
+    },
+    containerErro: {
+        borderColor: cores.perigo,
+        borderWidth: 2,
+    },
+    erro: {
+        color: cores.perigo,
+        fontSize: 15,
+        fontWeight: '600',
     },
     label: {
         fontSize: 16,

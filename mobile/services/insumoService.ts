@@ -7,14 +7,18 @@ import type { InsumoRetornoDTO } from '@/types/insumos';
 export interface Insumo {
   id: number;
   dataEntrada: string;
-  nome: string;
-  tipo: string;
+  /** T-017: nome, tipo e observações podem vir null (sem "Não informado" gravado). Exibir com textoOuNaoInformado. */
+  nome: string | null;
+  tipo: string | null;
   quantidade: number;
   unidadeMedida: string;
   dataValidade?: string | null;
   statusInsumo: string;
-  observacoes: string;
+  observacoes: string | null;
 }
+
+/** Só para exibição: vazio/null vira "Não informado" (na edição o campo fica vazio). */
+export const textoOuNaoInformado = (v?: string | null) => (v && v.trim() ? v : 'Não informado');
 
 export const listarInsumos = async (produtorId: number | string): Promise<Insumo[]> =>
   lerComCache(`insumos:${produtorId}`, async () => {

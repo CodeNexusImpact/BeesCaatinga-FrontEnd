@@ -4,7 +4,13 @@ const { secao } = require('./run');
 const { api, registrar, conferir } = require('./lib');
 
 const proximo = (lista, pred) => (Array.isArray(lista) ? lista.find(pred) : undefined);
-const fila = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('@offline:fila') || '[]'));
+// A fila é separada por produtor (@offline:fila:<id>): junta as filas de todas as chaves.
+const fila = (page) =>
+  page.evaluate(() =>
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith('@offline:fila'))
+      .flatMap((k) => JSON.parse(localStorage.getItem(k) || '[]')),
+  );
 
 secao('offline', async (page, h, ctx) => {
   const sufixo = Date.now() % 100000;
@@ -20,7 +26,7 @@ secao('offline', async (page, h, ctx) => {
   registrar('offline', 'aviso "Sem internet" exibido', (await h.texto()).includes('Sem internet'));
   await h.preencher('Apiário Bees Caatinga ', nomeApiario);
   await h.preencher('SISBI 1234/2025', `OFF ${sufixo}/2026`);
-  await h.preencher('Digite o CEP', '58700000');
+  await h.preencher('Ex.: 58051-900', '58700000');
   await h.preencher('Digite a rua', 'Rua Sem Sinal');
   await h.preencher('Digite o bairro', 'Sítio');
   await h.preencher('Digite a cidade', 'Patos');

@@ -16,6 +16,7 @@ import { getProducaoPorId, atualizarProducao, deletarProducao } from '@/services
 import { UnidadeMedida } from '@/types/insumos/Enums';
 import { listarApiariosPorProdutor } from '@/services/apiarioService';
 import { listarColmeiasPorApiario } from '@/services/colmeiaService';
+import { apiarioAtivo, colmeiaAtiva, filtrarParaSeletor, rotuloSituacao } from '@/services/situacao';
 import { voltar } from '@/utils/navegacao';
 import { alerta, alertaSalvo, idDoSeletor } from '@/utils/alerta';
 import { mensagemDeErro } from '@/utils/erros';
@@ -39,6 +40,7 @@ export default function Editar() {
     const [apiarioOptions, setApiarioOptions] = useState<Opcao[]>([]);
     const [colmeiaOptions, setColmeiaOptions] = useState<Opcao[]>([]);
     const [nomeColmeiaOriginal, setNomeColmeiaOriginal] = useState('');
+    const [colmeiaOriginal, setColmeiaOriginal] = useState('');
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
 
@@ -56,13 +58,21 @@ export default function Editar() {
                     return;
                 }
 
-                const opcoes = (apiarios ?? []).map((a) => ({ label: a.nome, value: String(a.id) }));
+                // Só ativos, mas o apiário atual do registro continua na lista mesmo inativo (D-001).
+                const atual = data.apiarioId ? String(data.apiarioId) : apiarios?.find((a) => a.nome === data.nomeApiario)?.id;
+                const opcoes = filtrarParaSeletor(apiarios ?? [], apiarioAtivo, (a) => String(a.id), atual != null ? String(atual) : null).map((a) => ({
+                    label: rotuloSituacao(a.nome, apiarioAtivo(a)),
+                    value: String(a.id),
+                }));
                 setApiarioOptions(opcoes);
 
                 setTipoProduto(data.tipoProducao);
                 setKg(Math.round(paraKg(data.quantidade, data.unidadeMedida) * 100) / 100);
-                setApiario(data.apiarioId ? String(data.apiarioId) : opcoes.find((o) => o.label === data.nomeApiario)?.value ?? '');
-                if (data.colmeiaId) setColmeia(String(data.colmeiaId));
+                setApiario(atual != null ? String(atual) : '');
+                if (data.colmeiaId) {
+                    setColmeia(String(data.colmeiaId));
+                    setColmeiaOriginal(String(data.colmeiaId));
+                }
                 setNomeColmeiaOriginal(data.nomeColmeia ?? '');
 
                 if (data.dataColeta) {
@@ -85,9 +95,13 @@ export default function Editar() {
         if (!user?.id || !apiario) return;
         let ativo = true;
         listarColmeiasPorApiario(user.id, apiario)
-            .then((lista: { id: number; identificador: string }[]) => {
+            .then((lista: { id: number; identificador: string; ativa?: boolean; statusColmeia?: string }[]) => {
                 if (!ativo) return;
-                const opcoes = (lista ?? []).map((c) => ({ label: c.identificador, value: String(c.id) }));
+                const original = colmeiaOriginal || lista?.find((c) => c.identificador === nomeColmeiaOriginal)?.id;
+                const opcoes = filtrarParaSeletor(lista ?? [], colmeiaAtiva, (c) => String(c.id), original != null ? String(original) : null).map((c) => ({
+                    label: rotuloSituacao(c.identificador, colmeiaAtiva(c), true),
+                    value: String(c.id),
+                }));
                 setColmeiaOptions(opcoes);
                 setColmeia((atual) => atual || (opcoes.find((o) => o.label === nomeColmeiaOriginal)?.value ?? ''));
             })
@@ -95,7 +109,7 @@ export default function Editar() {
         return () => {
             ativo = false;
         };
-    }, [apiario, user?.id, nomeColmeiaOriginal]);
+    }, [apiario, user?.id, nomeColmeiaOriginal, colmeiaOriginal]);
 
     const handleSalvar = async () => {
         if (!id) return;

@@ -7,15 +7,20 @@ import cores from '@/constants/cores';
 import LinhaDivisoria from '@/components/linhaDivisoria';
 
 import { ApiarioRetornoDTO } from '@/types/apiario';
+import { apiarioAtivo, colmeiaAtiva } from '@/services/situacao';
+import { SeloInativo } from '@/components/apiario/situacao';
 
 
-const ApiarioList: React.FC<{ apiario: ApiarioRetornoDTO }> = ({ apiario }) => {
-    const { id, nome, colmeias } = apiario;
+const ApiarioList: React.FC<{ apiario: ApiarioRetornoDTO; mostrarInativos?: boolean }> = ({ apiario, mostrarInativos = false }) => {
+    const { id, nome, colmeias = [] } = apiario;
+    const ativo = apiarioAtivo(apiario);
+    // Colmeias inativas só aparecem com "Mostrar inativos" (D-001).
+    const colmeiasVisiveis = mostrarInativos ? colmeias : colmeias.filter(colmeiaAtiva);
     const [isExpanded, setIsExpanded] = useState(false);
     const router = useRouter();
 
     const colmeiasTotal = colmeias.length;
-    const colmeiasAtivas = colmeias.filter(c => c.statusColmeia !== 'INATIVO').length;
+    const colmeiasAtivas = colmeias.filter(colmeiaAtiva).length;
 
     function openApiarioDetails() {
         router.push({ pathname: '/apiario/editar', params: { id: String(id) } });
@@ -28,6 +33,7 @@ const ApiarioList: React.FC<{ apiario: ApiarioRetornoDTO }> = ({ apiario }) => {
                 <TouchableOpacity style={styles.header} onPress={openApiarioDetails}>
                     <Text style={styles.number}>{id}</Text>
                     <Text style={styles.text}>{nome}</Text>
+                    {!ativo && <View style={{ marginLeft: 8 }}><SeloInativo /></View>}
                 </TouchableOpacity>
                 {/* <Icon name={icon} size={24} color={cores.texto} /> */}
                 <TouchableOpacity style={styles.header} onPress={() => setIsExpanded(!isExpanded)}>
@@ -42,7 +48,7 @@ const ApiarioList: React.FC<{ apiario: ApiarioRetornoDTO }> = ({ apiario }) => {
                 <View>
                     <LinhaDivisoria />
                     <FlatList
-                        data={colmeias}
+                        data={colmeiasVisiveis}
                         keyExtractor={(item, index) => item?.id ? String(item.id) : String(index)}
                         style={{ backgroundColor: cores.cores.base[10] }}
                         renderItem={({ item }) => (

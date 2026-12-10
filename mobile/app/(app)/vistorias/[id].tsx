@@ -10,6 +10,8 @@ import ModalConfirmacao from '@/components/notificacao/modalConfirmacao';
 import { voltar } from '@/utils/navegacao';
 import { alerta } from '@/utils/alerta';
 import { mensagemDeErro } from '@/utils/erros';
+import { isoParaBr } from '@/utils/datas';
+import { EstadoVazio, rotuloEnum } from '@/components/graficos';
 
 type Vistoria = Awaited<ReturnType<typeof getVistoriaById>>;
 
@@ -19,6 +21,7 @@ export default function DetalhesVistoria() {
   const { user } = useAuth();
   const [vistoria, setVistoria] = useState<Vistoria | null>(null);
   const [loading, setLoading] = useState(true);
+  const [naoEncontrada, setNaoEncontrada] = useState(false);
   const [modalConfirmacaoVisivel, setModalConfirmacaoVisivel] = useState(false);
 
   const carregarVistoria = useCallback(async () => {
@@ -35,10 +38,12 @@ export default function DetalhesVistoria() {
         if (!user?.id) return;
         const dados = await getVistoriaById(user.id, vistoriaId);
         setVistoria(dados);
+        // A API não tem GET por id: id inexistente volta como null (não é exceção).
+        setNaoEncontrada(!dados);
       } catch (error) {
         console.error('Erro ao carregar detalhes:', error);
-        alerta('Erro', 'Vistoria não encontrada.');
-        voltar(router);
+        setNaoEncontrada(true);
+        alerta('Erro', mensagemDeErro(error, 'Não foi possível carregar a vistoria.'));
       } finally {
         setLoading(false);
       }
@@ -81,7 +86,22 @@ export default function DetalhesVistoria() {
     );
   }
 
-  if (!vistoria) return null;
+  if (!vistoria) {
+    return (
+      <View style={[styles.container, styles.contentContainer]}>
+        <Stack.Screen options={{ title: 'Detalhes da Vistoria' }} />
+        {naoEncontrada && (
+          <EstadoVazio
+            mensagem="Vistoria não encontrada. Ela pode ter sido apagada."
+            icone="lupa"
+            acao={{ titulo: 'Voltar', onPress: () => voltar(router) }}
+          />
+        )}
+      </View>
+    );
+  }
+
+  const listaRotulos = (l?: string[]) => (l && l.length ? l.map(rotuloEnum).join(', ') : 'Nenhuma');
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
@@ -89,28 +109,28 @@ export default function DetalhesVistoria() {
       
       <View style={styles.card}>
         <Text style={styles.label}>Data:</Text>
-        <Text style={styles.value}>{vistoria.dataVistoria}</Text>
+        <Text style={styles.value}>{isoParaBr(vistoria.dataVistoria)}</Text>
 
         <Text style={styles.label}>Condição:</Text>
-        <Text style={[styles.value, { color: (vistoria.condicao?.toLowerCase() === 'saudavel' || vistoria.condicao?.toLowerCase() === 'excelente') ? cores.sucesso : cores.alerta }]}>
-            {vistoria.condicao?.toUpperCase()}
+        <Text style={[styles.value, { color: (vistoria.condicao?.toLowerCase() === 'saudavel' || vistoria.condicao?.toLowerCase() === 'excelente') ? cores.sucesso : cores.aviso }]}>
+            {rotuloEnum(vistoria.condicao)}
         </Text>
 
         <Text style={styles.label}>Pragas Identificadas:</Text>
         <Text style={styles.value}>
-            {vistoria.pragasIdentificadas && vistoria.pragasIdentificadas.length > 0 ? vistoria.pragasIdentificadas.join(', ') : 'Nenhuma'}
+            {listaRotulos(vistoria.pragasIdentificadas)}
         </Text>
 
         <Text style={styles.label}>Perdas Registradas:</Text>
         <Text style={styles.value}>
-            {vistoria.perdasIdentificadas && vistoria.perdasIdentificadas.length > 0 ? vistoria.perdasIdentificadas.join(', ') : 'Nenhuma'}
+            {listaRotulos(vistoria.perdasIdentificadas)}
         </Text>
 
-        <Text style={styles.label}>Apiário ID:</Text>
-        <Text style={styles.value}>{vistoria.apiarioId}</Text>
+        <Text style={styles.label}>Apiário:</Text>
+        <Text style={styles.value}>{vistoria.nomeApiario || (vistoria.apiarioId ? `Nº ${vistoria.apiarioId}` : 'Não informado')}</Text>
 
-        <Text style={styles.label}>Colmeia ID:</Text>
-        <Text style={styles.value}>{vistoria.colmeiaId}</Text>
+        <Text style={styles.label}>Colmeia:</Text>
+        <Text style={styles.value}>{vistoria.nomeColmeia || (vistoria.colmeiaId ? `Nº ${vistoria.colmeiaId}` : 'Não informada')}</Text>
 
         <Text style={styles.label}>Observações:</Text>
         <Text style={styles.value}>{vistoria.observacoes || 'Nenhuma'}</Text>

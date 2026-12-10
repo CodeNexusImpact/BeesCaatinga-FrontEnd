@@ -11,6 +11,8 @@ import cores from '@/constants/cores';
 import layout from '@/constants/layout';
 import { useDadosApi } from '@/hooks/useDadosApi';
 import { listarApiariosPorProdutor } from '@/services/apiarioService';
+import { apiarioAtivo, filtrarParaSeletor, rotuloSituacao } from '@/services/situacao';
+import { FiltroInativos } from '@/components/apiario/situacao';
 import {
   atualizarLocalizacaoApiario,
   buscarLocalizacoesApiarios,
@@ -56,9 +58,16 @@ export default function TelaMapa() {
   const [novoLocal, setNovoLocal] = useState<Coordenada | null>(null);
   const [salvando, setSalvando] = useState(false);
 
+  // D-001: apiários inativos saem da camada "Apiários" (as vistorias antigas continuam no mapa).
+  const [mostrarInativos, setMostrarInativos] = useState(false);
+  const idsInativos = useMemo(() => new Set(dados.apiarios.filter((a) => !apiarioAtivo(a)).map((a) => String(a.id))), [dados.apiarios]);
+  const pontosApiario = useMemo(
+    () => dados.pontos.apiario.filter((p) => mostrarInativos || !idsInativos.has(String(p.id))),
+    [dados.pontos.apiario, idsInativos, mostrarInativos],
+  );
   const pontos = useMemo(
-    () => CAMADAS.filter((c) => visiveis[c.tipo]).flatMap((c) => dados.pontos[c.tipo]),
-    [dados, visiveis],
+    () => CAMADAS.filter((c) => visiveis[c.tipo]).flatMap((c) => (c.tipo === 'apiario' ? pontosApiario : dados.pontos[c.tipo])),
+    [dados, visiveis, pontosApiario],
   );
   const apiario = dados.apiarios.find((a) => String(a.id) === String(apiarioId));
 
@@ -111,11 +120,13 @@ export default function TelaMapa() {
             accessibilityLabel={`Mostrar ${c.rotulo}`}
           >
             <Text style={[styles.chipTexto, { color: visiveis[c.tipo] ? '#FFFFFF' : cores.texto }]}>
-              {c.rotulo} ({dados.pontos[c.tipo].length})
+              {c.rotulo} ({c.tipo === 'apiario' ? pontosApiario.length : dados.pontos[c.tipo].length})
             </Text>
           </TouchableOpacity>
         ))}
       </View>
+
+      {idsInativos.size > 0 && <FiltroInativos valor={mostrarInativos} onChange={setMostrarInativos} rotulo="Mostrar apiários inativos" quantidade={idsInativos.size} />}
 
       <Mapa localizacoes={pontos} onMarkerPress={(l) => l.tipo === 'apiario' && escolherApiario(String(l.id))} style={styles.mapa} />
       {pontos.length === 0 && <Text style={styles.vazio}>Nenhum ponto com localização cadastrada ainda.</Text>}
@@ -129,7 +140,7 @@ export default function TelaMapa() {
             <Selector
               label="Apiário"
               placeholder="Selecione o apiário"
-              options={dados.apiarios.map((a) => ({ label: a.nome, value: String(a.id) }))}
+              options={filtrarParaSeletor(dados.apiarios, apiarioAtivo, (a) => String(a.id), apiarioId).map((a) => ({ label: rotuloSituacao(a.nome, apiarioAtivo(a)), value: String(a.id) }))}
               onSelect={escolherApiario}
               value={apiarioId}
             />

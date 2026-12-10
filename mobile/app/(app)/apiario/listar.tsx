@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { EstadoVazio } from '@/components/graficos';
 import { View, StyleSheet, ScrollView, Text, ActivityIndicator, useWindowDimensions, FlatList } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
@@ -12,18 +12,26 @@ import ApiarioList from '@/components/apiario/apiarioList';
 
 import { useApiarios } from '@/hooks/useApiarios';
 import type { LocalizacaoMapa } from '@/types/mapa/mapaLocalizacao';
+import { apiarioAtivo } from '@/services/situacao';
+import { FiltroInativos } from '@/components/apiario/situacao';
 
 
 export default function Index() {
   const router = useRouter();
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
+  const largo = width > 600;
+  const alturaMapa = 320; // o mapa web tem altura mínima de 320 px
 
   const { apiarios, loading } = useApiarios();
+  // D-001: por padrão só os ativos; "Mostrar inativos" inclui os inativados (com selo).
+  const [mostrarInativos, setMostrarInativos] = useState(false);
+  const inativos = (apiarios ?? []).filter((a) => !apiarioAtivo(a)).length;
+  const visiveis = useMemo(() => (apiarios ?? []).filter((a) => mostrarInativos || apiarioAtivo(a)), [apiarios, mostrarInativos]);
 
   // Marcadores dos apiários com coordenadas registradas.
   const localizacoes = useMemo<LocalizacaoMapa[]>(
     () =>
-      (apiarios ?? [])
+      visiveis
         .filter((a) => Number(a.latitude) || Number(a.longitude))
         .map((a) => ({
           id: a.id,
@@ -33,7 +41,7 @@ export default function Index() {
           descricao: [a.cidade, a.estado].filter(Boolean).join(' - '),
           tipo: 'apiario',
         })),
-    [apiarios],
+    [visiveis],
   );
   const regiao = localizacoes.length
     ? { latitude: localizacoes[0].latitude, longitude: localizacoes[0].longitude, latitudeDelta: 0.2, longitudeDelta: 0.2 }
@@ -49,32 +57,35 @@ export default function Index() {
   }
 
   return (
-    <View style={[styles.container, { height: height }]}>
+    <View style={styles.container}>
       <Stack.Screen options={{ title: 'Meus Apiários' }} />
-      <Subtexto style={styles.subtexto}>Apiarios</Subtexto>
+      <Subtexto style={styles.subtexto}>Apiários</Subtexto>
 
+      {/* Mapa com altura limitada para a lista ficar visível (no celular, 320 px). */}
       <View style={{
-        flexDirection: width > 600 ? 'row' : 'column',
+        flex: 1,
+        flexDirection: largo ? 'row' : 'column',
         padding: layout.espacamento.amigavel,
         gap: layout.espacamento.colega,
-        alignItems: 'center',
       }}>
-
-        <Mapa localizacoes={localizacoes} regiaoPadrao={regiao} />
-        <View style={{
-          flex: 1,
-          height: width > 600 ? '90%' : '30%',
-          width: width > 600 ? '50%' : '90%'
-        }}>
+        <View style={largo ? { flex: 1 } : { width: '100%', height: alturaMapa }}>
+          <Mapa localizacoes={localizacoes} regiaoPadrao={regiao} style={{ aspectRatio: undefined, height: '100%' }} />
+        </View>
+        <View style={{ flex: 1, width: largo ? undefined : '100%', minHeight: 0 }}>
+          {inativos > 0 && <FiltroInativos valor={mostrarInativos} onChange={setMostrarInativos} quantidade={inativos} />}
           <FlatList
-            data={apiarios}
+            data={visiveis}
             keyExtractor={(item) => item.id.toString()}
             renderItem={({ item }) => (
-              <ApiarioList apiario={item} />
+              <ApiarioList apiario={item} mostrarInativos={mostrarInativos} />
             )}
-            ListEmptyComponent={() => (
-              <EstadoVazio mensagem="Nenhum apiário cadastrado ainda." acao={{ titulo: 'Cadastrar primeiro apiário', onPress: () => router.push('/apiario/cadastrar') }} />
-            )}
+            ListEmptyComponent={() =>
+              inativos > 0 ? (
+                <EstadoVazio mensagem="Todos os apiários estão inativos. Marque “Mostrar inativos” para vê-los." />
+              ) : (
+                <EstadoVazio mensagem="Nenhum apiário cadastrado ainda." acao={{ titulo: 'Cadastrar primeiro apiário', onPress: () => router.push('/apiario/cadastrar') }} />
+              )
+            }
           />
         </View>
 
@@ -89,7 +100,7 @@ export default function Index() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: cores.cores.base[10],
+    backgroundColor: cores.fundo,
     height: '100%',
   },
   centerContainer: {

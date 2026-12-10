@@ -4,11 +4,11 @@ import { StatusInsumo, UnidadeMedida } from './Enums';
 export interface InsumoRetornoDTO {
     id: number;
     dataEntrada: string;
-    nome: string;
-    tipo: string;
+    nome: string | null; // T-017: pode vir null
+    tipo: string | null;
     quantidade: number;
     unidadeMedida: UnidadeMedida;
     statusInsumo: StatusInsumo;
     dataValidade?: string | null;
-    observacoes: string;
+    observacoes: string | null;
 }
