@@ -2,7 +2,7 @@ import React from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import Botao from '@/components/formulario/botao';
-import Filtros from '@/components/filtros';
+import Filtros, { contagem } from '@/components/filtros';
 import Tabela, { TabelaColuna } from '@/components/tabela';
 import { EstadoCarregando, EstadoErro } from '@/components/graficos';
 import cores from '@/constants/cores';
@@ -43,7 +43,7 @@ export default function TelaLista<T extends object>(p: Props<T>) {
         <EstadoErro mensagem={p.erro} onTentarNovamente={p.onTentarNovamente} />
       ) : (
         <>
-          {p.total > 0 && p.filtros?.length ? <Filtros resumo={`${p.dados.length} de ${p.total} registro(s)`}>{p.filtros}</Filtros> : null}
+          {p.total > 0 && p.filtros?.length ? <Filtros resumo={`${p.dados.length} de ${contagem(p.total, 'registro', 'registros')}`}>{p.filtros}</Filtros> : null}
           <Tabela
             colunas={p.colunas}
             data={p.dados}

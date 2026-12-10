@@ -1,7 +1,7 @@
 import cores from '@/constants/cores';
 import layout from '@/constants/layout';
 import React, { useState } from 'react';
-import { FlatList, StyleSheet, Text, TouchableOpacity, View, Platform } from 'react-native';
+import { FlatList, Modal, Pressable, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import Icon from '@/components/icon';
 import { Typography } from '@/styles/fonts.styles';
 
@@ -20,6 +20,8 @@ interface SelectorProps {
     value?: string; 
     /** Mensagem de erro exibida abaixo do campo. */
     erro?: string | null;
+    /** Em barras de filtro: ocupa meia largura (ex.: Ano e Mês lado a lado). Lido por components/filtros. */
+    compacto?: boolean;
 }
 
 const Selector: React.FC<SelectorProps> = ({
@@ -33,6 +35,7 @@ const Selector: React.FC<SelectorProps> = ({
     erro,
 }) => {
     const [isOpen, setIsOpen] = useState(false);
+    const { height: altura } = useWindowDimensions();
 
     // Controlado quando `value` é passado; caso contrário mantém o rótulo internamente.
     const [labelInterno, setLabelInterno] = useState<string | null>(null);
@@ -53,7 +56,7 @@ const Selector: React.FC<SelectorProps> = ({
 
     const textoRotulo = label ? label.replace(/:\s*$/, "") : undefined;
     return (
-        <View style={[styles.campo, { zIndex: isOpen ? 1000 : 1 }]}>
+        <View style={styles.campo}>
             {textoRotulo && <Text style={[styles.label, Typography.Negrito]}>{textoRotulo}</Text>}
             <View style={[styles.container, style, !!erro && styles.containerErro]}>
                 {iconName && (
@@ -68,6 +71,8 @@ const Selector: React.FC<SelectorProps> = ({
                         accessibilityRole="button"
                         accessibilityLabel={`${textoRotulo ?? placeholder}: ${selectedLabel ?? 'nada selecionado'}`}
                         accessibilityState={{ expanded: isOpen }}
+                        aria-expanded={isOpen}
+                        testID="selector-gatilho"
                     >
                         <Text style={[styles.inputText, Typography.Texto, { color: selectedLabel ? cores.texto : cores.placeholder }]}>
                             {selectedLabel ? selectedLabel : placeholder}
@@ -75,29 +80,46 @@ const Selector: React.FC<SelectorProps> = ({
                         <Icon name={isOpen ? "setaCima" : "setaBaixo"} size={22} />
                     </TouchableOpacity>
                 </View>
+            </View>
+            {!!erro && <Text style={styles.erro} accessibilityLiveRegion="polite">{erro}</Text>}
 
-                {isOpen && (
-                    <View style={styles.dropdown}>
+            {/* A lista abre num Modal (web e celular): fica sempre por cima, opaca, e não é cortada por cards/ScrollView. */}
+            <Modal visible={isOpen} transparent animationType="fade" onRequestClose={() => setIsOpen(false)}>
+                <View style={styles.sobreposicao}>
+                    <Pressable style={StyleSheet.absoluteFill} onPress={() => setIsOpen(false)} accessibilityRole="button" accessibilityLabel="Fechar lista" />
+                    <View style={[styles.painel, { maxHeight: Math.max(300, altura * 0.75) }]} accessibilityViewIsModal>
+                        <View style={styles.cabecalho}>
+                            <Text style={styles.titulo}>{textoRotulo ?? placeholder}</Text>
+                            <Pressable onPress={() => setIsOpen(false)} style={styles.botaoFechar} accessibilityRole="button" accessibilityLabel="Fechar">
+                                <Text style={styles.textoFechar}>Fechar</Text>
+                            </Pressable>
+                        </View>
                         <FlatList
                             data={options}
                             keyExtractor={(item) => item.value}
-                            renderItem={({ item }) => (
-                                <TouchableOpacity
-                                    style={[styles.option, item.label === selectedLabel && styles.optionAtiva]}
-                                    onPress={() => handleSelect(item.value)}
-                                    accessibilityRole="menuitem"
-                                    accessibilityLabel={item.label}
-                                >
-                                    <Text style={styles.optionText}>{item.label}</Text>
-                                </TouchableOpacity>
-                            )}
+                            style={styles.lista}
+                            renderItem={({ item }) => {
+                                const ativa = item.label === selectedLabel;
+                                return (
+                                    <TouchableOpacity
+                                        style={[styles.option, ativa && styles.optionAtiva]}
+                                        onPress={() => handleSelect(item.value)}
+                                        accessibilityRole="button"
+                                        accessibilityState={{ selected: ativa }}
+                                        aria-selected={ativa}
+                                        testID="selector-opcao"
+                                        accessibilityLabel={item.label}
+                                    >
+                                        <Text style={[styles.optionText, ativa && styles.optionTextAtiva]}>{item.label}</Text>
+                                        {ativa && <Icon name="success" size={22} color={cores.texto} />}
+                                    </TouchableOpacity>
+                                );
+                            }}
                             ListEmptyComponent={<Text style={[styles.optionText, { padding: 12, color: cores.textoSecundario }]}>Nenhuma opção disponível</Text>}
-                            style={{ maxHeight: 264 }}
                         />
                     </View>
-                )}
-            </View>
-            {!!erro && <Text style={styles.erro} accessibilityLiveRegion="polite">{erro}</Text>}
+                </View>
+            </Modal>
         </View>
     );
 };
@@ -150,33 +172,21 @@ const styles = StyleSheet.create({
         fontSize: 17,
         flex: 1,
     },
-    dropdown: {
-        position: 'absolute',
-        top: '100%',
-        left: 0,
-        right: 0,
-        marginTop: 5,
-        borderWidth: 1,
-        borderColor: cores.borda,
-        borderRadius: layout.borderRadius.r25,
-        backgroundColor: cores.branco,
-        zIndex: 9999,
-        ...Platform.select({
-            ios: {
-                boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.2)',
-            },
-            android: {
-                elevation: 5,
-            },
-            web: {
-                boxShadow: '0px 4px 8px rgba(0,0,0,0.2)',
-            },
-        }),
-    },
+    sobreposicao: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', alignItems: 'center', padding: 16 },
+    painel: { width: '100%', maxWidth: 480, backgroundColor: cores.superficie, borderRadius: 16, padding: 12, gap: 8, borderWidth: 1, borderColor: cores.borda },
+    cabecalho: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 4 },
+    titulo: { flex: 1, fontSize: 18, fontWeight: 'bold', color: cores.texto },
+    botaoFechar: { minHeight: 48, minWidth: 48, paddingHorizontal: 10, justifyContent: 'center', alignItems: 'center' },
+    textoFechar: { fontSize: 16, fontWeight: 'bold', color: cores.secundaria, textDecorationLine: 'underline' },
+    lista: { flexGrow: 0, borderWidth: 1, borderColor: cores.bordaSuave, borderRadius: 8, backgroundColor: cores.superficie },
+    optionTextAtiva: { fontWeight: 'bold' },
     optionAtiva: {
-        backgroundColor: cores.cores.primaria[10],
+        backgroundColor: cores.destaque,
     },
     option: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
         minHeight: 48,
         justifyContent: 'center',
         paddingHorizontal: 12,

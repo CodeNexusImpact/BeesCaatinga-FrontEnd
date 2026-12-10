@@ -30,7 +30,7 @@ export default function RelatorioRastreabilidade() {
   const [mes, setMes] = useState('');
   const [apiario, setApiario] = useState('');
   const apiarios = useMemo(() => [{ label: 'Todos os apiários', value: '' }, ...[...new Set(dados.map((l) => l.nomeApiario).filter(Boolean))].sort().map((n) => ({ label: n, value: n }))], [dados]);
-  const meses = [{ label: 'Todos os meses', value: '' }, ...MESES_EXTENSO.map((m, i) => ({ label: m, value: String(i + 1).padStart(2, '0') }))];
+  const meses = [{ label: 'Todos', value: '' }, ...MESES_EXTENSO.map((m, i) => ({ label: m, value: String(i + 1).padStart(2, '0') }))];
   const filtrados = dados.filter((l) => {
     const d = String(l.dataProducao ?? '');
     return (!ano || d.startsWith(ano)) && (!mes || d.slice(5, 7) === mes) && (!apiario || l.nomeApiario === apiario);
@@ -43,8 +43,8 @@ export default function RelatorioRastreabilidade() {
       erro={erro}
       onTentarNovamente={recarregar}
       filtros={[
-        <Selector key="ano" label="Ano" options={opcoesDeAno(dados, (l) => l.dataProducao)} onSelect={setAno} value={ano} />,
-        <Selector key="mes" label="Mês" options={meses} onSelect={setMes} value={mes} />,
+        <Selector key="ano" compacto label="Ano" options={opcoesDeAno(dados, (l) => l.dataProducao, 'Todos')} onSelect={setAno} value={ano} />,
+        <Selector key="mes" compacto label="Mês" options={meses} onSelect={setMes} value={mes} />,
         <Selector key="ap" label="Apiário" options={apiarios} onSelect={setApiario} value={apiario} />,
       ]}
       colunas={colunas}

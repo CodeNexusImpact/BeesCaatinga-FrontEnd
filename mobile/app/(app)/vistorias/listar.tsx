@@ -37,8 +37,8 @@ export default function ListarVistorias() {
       erro={erro}
       onTentarNovamente={recarregar}
       filtros={[
-        <Selector key="mes" label="Mês" options={[{ label: 'Todos os meses', value: '' }, ...MESES.map((m, i) => ({ label: m, value: String(i + 1).padStart(2, '0') }))]} onSelect={setMes} value={mes} />,
-        <Selector key="ano" label="Ano" options={opcoesDeAno(dados, (v) => v.dataVistoria)} onSelect={setAno} value={ano} />,
+        <Selector key="mes" compacto label="Mês" options={[{ label: 'Todos', value: '' }, ...MESES.map((m, i) => ({ label: m, value: String(i + 1).padStart(2, '0') }))]} onSelect={setMes} value={mes} />,
+        <Selector key="ano" compacto label="Ano" options={opcoesDeAno(dados, (v) => v.dataVistoria, 'Todos')} onSelect={setAno} value={ano} />,
       ]}
       colunas={colunas}
       dados={filtradas}

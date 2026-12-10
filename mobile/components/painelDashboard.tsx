@@ -1,4 +1,5 @@
 import React from 'react';
+import Filtros from '@/components/filtros';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import cores from '@/constants/cores';
@@ -35,7 +36,7 @@ export default function PainelDashboard({ titulo, subtitulo, carregando, erro, v
         <EstadoVazio mensagem={mensagemVazio} acao={acaoVazio && { titulo: acaoVazio.titulo, onPress: () => router.push(acaoVazio.rota as any) }} />
       ) : (
         <>
-          {filtros ? <View style={styles.filtros}>{filtros}</View> : null}
+          {filtros ? <Filtros>{filtros}</Filtros> : null}
           <GraficoCard subtexto={subtitulo} kpis={kpis} showSideBar>
             <View style={styles.graficos}>{children}</View>
           </GraficoCard>

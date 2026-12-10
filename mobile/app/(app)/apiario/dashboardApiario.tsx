@@ -7,7 +7,6 @@ import { listarApiariosPorProdutor } from '@/services/apiarioService';
 import type { ApiarioRetornoDTO } from '@/types/apiario';
 import { apiarioAtivo, colmeiaAtiva } from '@/services/situacao';
 import { FiltroInativos } from '@/components/apiario/situacao';
-import { View } from 'react-native';
 
 const buscar = (id: number) => listarApiariosPorProdutor(id);
 
@@ -37,10 +36,10 @@ export default function DashboardApiario() {
       acaoVazio={{ titulo: 'Cadastrar primeiro apiário', rota: '/apiario/cadastrar' }}
       onTentarNovamente={recarregar}
       filtros={
-        <View style={{ gap: 4 }}>
+        <>
           <Selector label="Ano de criação" options={opcoesDeAno(apiarios, (a) => a.dataDeCriacao)} onSelect={setAno} value={ano} />
           {inativos > 0 && <FiltroInativos valor={mostrarInativos} onChange={setMostrarInativos} quantidade={inativos} />}
-        </View>
+        </>
       }
       kpis={[
         { label: 'Total de Apiários', value: filtrados.length },

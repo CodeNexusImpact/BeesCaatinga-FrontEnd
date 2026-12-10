@@ -5,7 +5,7 @@ import cores from '@/constants/cores';
 import layout from '@/constants/layout';
 import Botao from '@/components/formulario/botao';
 import BotaoExportarPdf from '@/components/botaoExportarPdf';
-import Filtros from '@/components/filtros';
+import Filtros, { contagem } from '@/components/filtros';
 import Tabela, { TabelaColuna } from '@/components/tabela';
 import { EstadoCarregando, EstadoErro } from '@/components/graficos';
 import { exportarCsv } from '@/utils/csv';
@@ -52,7 +52,7 @@ export default function TelaRelatorio<T extends object>(p: Props<T>) {
         <EstadoErro mensagem={p.erro} onTentarNovamente={p.onTentarNovamente} />
       ) : (
         <>
-          {p.filtros && <Filtros resumo={`${p.dados.length} registro(s) encontrado(s)`}>{p.filtros}</Filtros>}
+          {p.filtros && <Filtros resumo={contagem(p.dados.length, 'registro encontrado', 'registros encontrados')}>{p.filtros}</Filtros>}
           <Tabela colunas={p.colunas} data={p.dados} vazio={p.vazio} acaoVazio={p.acaoVazio} onPressLinha={p.onPressLinha} />
           <View style={styles.acoes}>
             {p.pdf && (

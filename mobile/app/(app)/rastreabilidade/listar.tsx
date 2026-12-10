@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import Botao from '@/components/formulario/botao';
 import Selector from '@/components/formulario/selector';
-import Filtros from '@/components/filtros';
+import Filtros, { contagem } from '@/components/filtros';
 import Tabela, { TabelaColuna } from '@/components/tabela';
 import { EstadoCarregando, EstadoErro, rotuloEnum } from '@/components/graficos';
 import cores from '@/constants/cores';
@@ -43,14 +43,14 @@ export default function ListarLotes() {
       ) : (
         <>
           {dados.length > 0 && (
-            <Filtros resumo={`${filtrados.length} lote(s)`}>
+            <Filtros resumo={contagem(filtrados.length, 'lote', 'lotes')}>
               <Selector label="Apiário" options={apiarios} onSelect={setApiario} value={apiario} />
             </Filtros>
           )}
           <Tabela
             colunas={colunas}
             data={filtrados}
-            vazio="Nenhum lote cadastrado ainda."
+            vazio={dados.length ? 'Nenhum lote para este filtro.' : 'Nenhum lote cadastrado ainda.'}
             onPressLinha={(l) => !(l as any).pendente && router.push(`/rastreabilidade/editar?id=${l.id}` as any)}
           />
         </>
