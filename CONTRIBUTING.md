@@ -12,23 +12,22 @@ Como utilizar:
 
 `<tipo>/<descrição>`
 
+Uma barra só: o tipo vem antes da barra e a descrição depois, em minúsculas, com palavras separadas por hífen e sem acento.
+Não coloque `backend/` ou `frontend/` no nome: o repositório já diz onde a mudança está.
+
 #### Tipos de Branches
 
 * `main`: O branch de desenvolvimento principal.
 
-* `backend/feat/`: Para novas funcionalidades do backend (por exemplo, *backend/feat/adicionar-autenticacao*).
+* `feat/`: Para novas funcionalidades (por exemplo, *feat/adicionar-autenticacao*, *feat/criar-pagina-login*).
 
-* `frontend/feat/`: Para novas funcionalidades do frontend (por exemplo, *frontend/feat/criar-pagina-login*).
+* `fix/`: Para correções de bugs (por exemplo, *fix/corrigir-bug-api*, *fix/corrigir-layout-header*).
 
-* `backend/fix/`: Para correções de bugs no backend (por exemplo, *backend/fix/corrigir-bug-api*).
+* `hotfix/`: Para correções urgentes (por exemplo, *hotfix/seguranca-login*).
 
-* `frontend/fix/`: Para correções de bugs no frontend (por exemplo, *frontend/fix/corrigir-layout-header*).
+* `release/`: Para branches que preparam um lançamento (por exemplo, *release/v1.2.0*).
 
-* `hotfix/`: Para correções urgentes, que podem ser tanto para backend quanto para frontend (por exemplo, *hotfix/seguranca-backend*).
-
-* `release/`: Para branches que preparam um lançamento. Pode ser específico (*release/backend/v1.2.0*) ou geral (*release/v1.2.0*).
-
-* `chore/`: Para tarefas que não alteram o código, como atualizações de dependências (por exemplo, *chore/atualizar-dependencias-backend*).
+* `chore/`: Para tarefas que não alteram o código, como atualizações de dependências (por exemplo, *chore/atualizar-dependencias*).
 
 --- 
 ### 1.2. Commits:
