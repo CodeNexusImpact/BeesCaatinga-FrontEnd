@@ -24,6 +24,8 @@ export default function DetalhesVistoria() {
   const [naoEncontrada, setNaoEncontrada] = useState(false);
   const [modalConfirmacaoVisivel, setModalConfirmacaoVisivel] = useState(false);
 
+  const produtorId = user?.id;
+
   const carregarVistoria = useCallback(async () => {
     if (id) {
       const vistoriaId = Array.isArray(id) ? id[0] : id;
@@ -35,8 +37,8 @@ export default function DetalhesVistoria() {
 
       try {
         setLoading(true);
-        if (!user?.id) return;
-        const dados = await getVistoriaById(user.id, vistoriaId);
+        if (!produtorId) return;
+        const dados = await getVistoriaById(produtorId, vistoriaId);
         setVistoria(dados);
         // A API não tem GET por id: id inexistente volta como null (não é exceção).
         setNaoEncontrada(!dados);
@@ -48,7 +50,7 @@ export default function DetalhesVistoria() {
         setLoading(false);
       }
     }
-  }, [id, user?.id]);
+  }, [id, produtorId]);
 
   useFocusEffect(
     useCallback(() => {
