@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 import Input from '@/components/formulario/input';
 import CampoSugestao from '@/components/formulario/campoSugestao';
@@ -41,9 +41,12 @@ const FormEndereco: React.FC<FormEnderecoProps> = ({ enderecoInicial, onEndereco
     if (enderecoInicial !== enderecoAnterior) {
         setEnderecoAnterior(enderecoInicial);
         setEndereco(enderecoInicial);
+    }
+    // Refs não podem ser alteradas durante a renderização: acompanham o endereço inicial depois dela.
+    useEffect(() => {
         atual.current = enderecoInicial;
         cepConfirmado.current = digitosCep(enderecoInicial.cep);
-    }
+    }, [enderecoInicial]);
 
     const aplicar = (novo: EnderecoProps) => {
         atual.current = novo;
