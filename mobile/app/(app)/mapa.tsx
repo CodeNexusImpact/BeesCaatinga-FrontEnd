@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import Mapa from '@/components/mapa/mapa';
+import MapaOffline from '@/components/mapa/mapaOffline';
 import SeletorLocalizacao, { Coordenada } from '@/components/mapa/seletorLocalizacao';
 import Selector from '@/components/formulario/selector';
 import Botao from '@/components/formulario/botao';
@@ -130,6 +131,8 @@ export default function TelaMapa() {
 
       <Mapa localizacoes={pontos} onMarkerPress={(l) => l.tipo === 'apiario' && escolherApiario(String(l.id))} style={styles.mapa} />
       {pontos.length === 0 && <Text style={styles.vazio}>Nenhum ponto com localização cadastrada ainda.</Text>}
+
+      <MapaOffline pontos={pontosApiario} />
 
       <View style={styles.card}>
         <Text style={styles.titulo}>Definir localização de um apiário</Text>

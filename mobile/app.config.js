@@ -14,9 +14,6 @@ module.exports = {
       infoPlist: {
         NSLocationWhenInUseUsageDescription: 'Permitir acesso à sua localização para funcionalidades de mapa',
       },
-      config: {
-        googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY,
-      },
     },
     android: {
       package: 'br.com.codenexusimpact.beescaatinga',
@@ -27,11 +24,6 @@ module.exports = {
         monochromeImage: './assets/images/android-icon-monochrome.png',
       },
       predictiveBackGestureEnabled: false,
-      config: {
-        googleMaps: {
-          apiKey: process.env.GOOGLE_MAPS_API_KEY,
-        },
-      },
       permissions: [
         'android.permission.ACCESS_FINE_LOCATION',
         'android.permission.ACCESS_COARSE_LOCATION',
@@ -72,6 +64,8 @@ module.exports = {
           locationWhenInUsePermission: 'Permitir acesso à sua localização para funcionalidades de mapa',
         },
       ],
+      // Mapa nativo com MapLibre + OpenStreetMap (exige development build/APK; não roda no Expo Go).
+      '@maplibre/maplibre-react-native',
       'expo-secure-store',
       'expo-asset',
       'expo-web-browser',
