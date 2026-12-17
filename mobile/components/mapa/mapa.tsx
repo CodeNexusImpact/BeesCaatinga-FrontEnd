@@ -1,15 +1,15 @@
-import React, { useEffect, useState } from 'react';
-import MapView, { Marker, Circle } from 'react-native-maps';
-import { StyleSheet, View, ActivityIndicator } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import * as Location from 'expo-location';
+import { Camera, Map, Marker, UserLocation, type CameraRef, type InitialViewState } from '@maplibre/maplibre-react-native';
 import cores from '@/constants/cores';
 import { LocalizacaoMapa, RegiaoDeMapa } from '@/types/mapa/mapaLocalizacao';
-import { alerta } from '@/utils/alerta';
-import { REGIAO_PADRAO } from './mapaComum';
+import { COR_TIPO, REGIAO_PADRAO } from './mapaComum';
+import { ESTILO_MAPA, limitesDosPontos } from './estiloMapa';
 
 interface MapaProps {
   localizacoes?: LocalizacaoMapa[];
-  regiaoPadrao?: RegiaoDeMapa; // usado na versão web; no nativo a região vem da localização do usuário
+  regiaoPadrao?: RegiaoDeMapa;
   permiteEdicao?: boolean;
   pontoSelecionado?: { latitude: number; longitude: number } | null;
   onMarkerPress?: (localizacao: LocalizacaoMapa) => void;
@@ -18,8 +18,13 @@ interface MapaProps {
   style?: any;
 }
 
+/**
+ * Mapa nativo (Android/iOS) com MapLibre + OpenStreetMap (via OpenFreeMap).
+ * Precisa de development build ou APK (não roda no Expo Go). Na web, ver mapa.web.tsx.
+ */
 export default function Mapa({
   localizacoes = [],
+  regiaoPadrao = REGIAO_PADRAO,
   permiteEdicao = false,
   pontoSelecionado = null,
   onMarkerPress,
@@ -27,132 +32,105 @@ export default function Mapa({
   onMapClick,
   style,
 }: MapaProps) {
-  const [initialRegion, setInitialRegion] = useState<RegiaoDeMapa | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);
+  const camera = useRef<CameraRef>(null);
+  const [inicio, setInicio] = useState<InitialViewState | null>(null);
+  const [comPermissao, setComPermissao] = useState(false);
+  const [escolhido, setEscolhido] = useState<LocalizacaoMapa | null>(null);
+  const limites = useMemo(() => limitesDosPontos(localizacoes, 0.01), [localizacoes]);
 
+  // Posição inicial: pontos cadastrados > ponto escolhido > localização da pessoa > região padrão.
   useEffect(() => {
+    let ativo = true;
     (async () => {
+      let posicao: [number, number] | null = null;
       try {
-        // Solicitar permissão de localização
-        let { status } = await Location.requestForegroundPermissionsAsync();
-        
-        if (status !== 'granted') {
-          console.warn('Permissão de localização negada');
-          // Definir região padrão (Caatinga, Brasil)
-          setInitialRegion({
-...REGIAO_PADRAO });
-          setLoading(false);
-          return;
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status === 'granted') {
+          if (ativo) setComPermissao(true);
+          const atual = await Location.getLastKnownPositionAsync();
+          if (atual) posicao = [atual.coords.longitude, atual.coords.latitude];
         }
-
-        // Obter localização atual
-        let location = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        });
-
-        const { latitude, longitude } = location.coords;
-        setUserLocation({ latitude, longitude });
-
-        setInitialRegion({
-          latitude,
-          longitude,
-          latitudeDelta: 0.0922,
-          longitudeDelta: 0.0421,
-        });
-
-        setLoading(false);
-      } catch (error) {
-        console.error('Erro ao obter localização:', error);
-        alerta('Erro', 'Não foi possível obter sua localização');
-        // Fallback: região padrão
-        setInitialRegion({
-...REGIAO_PADRAO });
-        setLoading(false);
+      } catch {
+        // sem GPS: segue com a região padrão
       }
+      if (!ativo) return;
+      if (limites) setInicio({ bounds: limites });
+      else if (pontoSelecionado) setInicio({ center: [pontoSelecionado.longitude, pontoSelecionado.latitude], zoom: 14 });
+      else if (posicao) setInicio({ center: posicao, zoom: 12 });
+      else setInicio({ center: [regiaoPadrao.longitude, regiaoPadrao.latitude], zoom: 9 });
     })();
+    return () => {
+      ativo = false;
+    };
+    // só na montagem; mudanças posteriores são tratadas pelos efeitos abaixo
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleMarkerPress = (localizacao: LocalizacaoMapa) => {
-    if (onMarkerPress) {
-      onMarkerPress(localizacao);
-    }
-  };
+  // Enquadra os pontos quando a lista muda (filtros de camada, recarga).
+  useEffect(() => {
+    if (inicio && limites) camera.current?.fitBounds(limites, { padding: { top: 40, bottom: 40, left: 40, right: 40 }, duration: 400 });
+  }, [inicio, limites]);
 
-  const handleMapPress = (event: any) => {
-    if (permiteEdicao) {
-      const { latitude, longitude } = event.nativeEvent.coordinate;
-      if (onMapPress) {
-        onMapPress(latitude, longitude);
-      }
-      if (onMapClick) {
-        onMapClick(latitude, longitude);
-      }
-    }
-  };
-
-  if (loading) {
+  if (!inicio) {
     return (
-      <View style={styles.container}>
-        <ActivityIndicator size="large" color={cores.primaria} />
-      </View>
-    );
-  }
-
-  if (!initialRegion) {
-    return (
-      <View style={styles.container}>
+      <View style={[styles.container, styles.centro, style]}>
         <ActivityIndicator size="large" color={cores.primaria} />
       </View>
     );
   }
 
   return (
-    <View style={[styles.container, style]}>
-      <MapView
-        style={styles.map}
-        initialRegion={initialRegion}
-        showsUserLocation={true}
-        onPress={handleMapPress}
-        zoomEnabled={true}
-        scrollEnabled={true}
+    <View style={[styles.container, style]} testID="mapa">
+      <Map
+        style={styles.mapa}
+        mapStyle={ESTILO_MAPA}
+        logo={false}
+        attribution
+        attributionPosition={{ bottom: 4, right: 4 }}
+        touchRotate={false}
+        touchPitch={false}
+        onPress={(e) => {
+          setEscolhido(null);
+          if (!permiteEdicao) return;
+          const [longitude, latitude] = e.nativeEvent.lngLat;
+          onMapPress?.(latitude, longitude);
+          onMapClick?.(latitude, longitude);
+        }}
       >
-        {/* Marcador da localização do usuário */}
-        {userLocation && (
-          <Circle
-            center={userLocation}
-            radius={100}
-            strokeColor={cores.primaria}
-            strokeWidth={2}
-            fillColor={`${cores.primaria}20`}
-          />
-        )}
+        <Camera ref={camera} initialViewState={inicio} />
+        {comPermissao && <UserLocation />}
+
+        {localizacoes.map((loc) => (
+          <Marker
+            key={`${loc.tipo}-${loc.id}`}
+            id={`${loc.tipo}-${loc.id}`}
+            lngLat={[loc.longitude, loc.latitude]}
+            anchor="bottom"
+            onPress={() => {
+              setEscolhido(loc);
+              onMarkerPress?.(loc);
+            }}
+          >
+            <View style={[styles.pino, { backgroundColor: COR_TIPO[loc.tipo] ?? '#666' }]} accessibilityLabel={loc.nome}>
+              <Text style={styles.pinoTexto}>{loc.tipo.charAt(0).toUpperCase()}</Text>
+            </View>
+          </Marker>
+        ))}
 
         {pontoSelecionado && (
-          <Marker coordinate={pontoSelecionado} title="Local escolhido" pinColor="red" />
+          <Marker id="ponto-escolhido" lngLat={[pontoSelecionado.longitude, pontoSelecionado.latitude]} anchor="bottom">
+            <View style={[styles.pino, styles.pinoEscolhido]} accessibilityLabel="Local escolhido" />
+          </Marker>
         )}
+      </Map>
 
-        {/* Marcadores das localizações */}
-        {localizacoes.map((localizacao) => (
-          <Marker
-            key={`${localizacao.tipo}-${localizacao.id}`}
-            coordinate={{
-              latitude: localizacao.latitude,
-              longitude: localizacao.longitude,
-            }}
-            title={localizacao.nome}
-            description={localizacao.descricao}
-            onPress={() => handleMarkerPress(localizacao)}
-            pinColor={
-              localizacao.tipo === 'apiario'
-                ? cores.primaria
-                : localizacao.tipo === 'vistoria'
-                ? cores.secundaria
-                : cores.alerta
-            }
-          />
-        ))}
-      </MapView>
+      {escolhido && (
+        <View style={styles.info} pointerEvents="none">
+          <Text style={styles.infoTitulo}>{escolhido.nome}</Text>
+          {!!escolhido.descricao && <Text style={styles.infoTexto}>{escolhido.descricao}</Text>}
+          <Text style={styles.infoTexto}>{`${escolhido.latitude.toFixed(5)}, ${escolhido.longitude.toFixed(5)}`}</Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -165,12 +143,35 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderRadius: 16,
     overflow: 'hidden',
-    justifyContent: 'center',
+    backgroundColor: cores.superficieAlternativa,
+  },
+  centro: { justifyContent: 'center', alignItems: 'center' },
+  mapa: { flex: 1 },
+  pino: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderBottomRightRadius: 0,
+    transform: [{ rotate: '45deg' }],
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
     alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
   },
-  map: {
-    flex: 1,
-    width: '100%',
-    height: '100%',
+  pinoEscolhido: { backgroundColor: '#C62828', width: 26, height: 26 },
+  pinoTexto: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 12, transform: [{ rotate: '-45deg' }] },
+  info: {
+    position: 'absolute',
+    left: 8,
+    right: 8,
+    top: 8,
+    backgroundColor: cores.superficie,
+    borderRadius: 10,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: cores.borda,
   },
+  infoTitulo: { fontWeight: 'bold', fontSize: 15, color: cores.texto },
+  infoTexto: { fontSize: 13, color: cores.textoSecundario },
 });
