@@ -1,0 +1,77 @@
+name: Android APK (Gradle, sem EAS)
+
+# Gera um APK de teste direto no runner do GitHub, sem depender de conta/cota do EAS.
+# Usado para validar módulos nativos (ex.: mapa MapLibre) num celular Android.
+on:
+  push:
+    branches: ['feat/mapa-maplibre']
+    paths: ['mobile/**', '.github/workflows/android-apk-gradle.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-gradle-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Prebuild + assembleRelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ./mobile
+    env:
+      EXPO_PUBLIC_API_URL: https://beescaatinga-api-hml.onrender.com
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - run: npm ci
+
+      - name: Gerar projeto nativo (expo prebuild)
+        run: npx expo prebuild -p android --no-install
+
+      - name: Compilar APK (arm64, assinatura de debug)
+        working-directory: ./mobile/android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+
+      - name: Renomear APK
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk BeesCaatinga-teste.apk
+          ls -lh BeesCaatinga-teste.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BeesCaatinga-teste-apk
+          path: mobile/BeesCaatinga-teste.apk
+          retention-days: 14
+
+      - name: Publicar como pré-release (não altera a "latest")
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: teste-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: APK de teste ${{ github.run_number }} (${{ github.ref_name }})
+          body: |
+            APK de teste gerado pela branch `${{ github.ref_name }}` (commit ${{ github.sha }}).
+            Não é versão de produção: assinado com chave de debug, API de homologação.
+          files: mobile/BeesCaatinga-teste.apk
+          prerelease: true
+          make_latest: false
+          fail_on_unmatched_files: true
